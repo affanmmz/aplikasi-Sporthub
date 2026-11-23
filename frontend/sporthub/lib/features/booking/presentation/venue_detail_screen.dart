@@ -19,6 +19,7 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
   final _timeSlots = ['18:00', '19:00', '20:00', '21:00', '22:00'];
   final _selectedSlots = <String>{};
   late DataMapList _equipments;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -220,33 +221,45 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
                   minimumSize: const Size(160, 50),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
-                onPressed: _selectedSlots.isEmpty
+                onPressed: (_selectedSlots.isEmpty || _isSubmitting)
                     ? null
-                    : () {
+                    : () async {
+                        setState(() => _isSubmitting = true);
+
+                        final user = ref.read(userProfileProvider);
                         final selectedItems = _equipments
                             .where((e) => (e['qty'] as int) > 0)
                             .map((e) => '${e['qty']}x ${e['name']}')
                             .toList();
                         final timeText = '${_selectedSlots.join(', ')} WIB (${_selectedSlots.length} Jam)';
-                        final code = 'SH-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+                        final fallbackCode = 'SH-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
 
-                        ref.read(bookingListProvider.notifier).addBooking({
-                          'bookingCode': code,
+                        final savedBooking = await ref.read(bookingListProvider.notifier).addBooking({
+                          'userId': user.id,
+                          'venueId': widget.venue['id'],
+                          'bookingCode': fallbackCode,
                           'venueName': venueName.toUpperCase(),
                           'courtName': courtName,
-                          'dateText': 'Hari Ini, 20 Nov 2026',
+                          'dateText': 'Hari Ini, 23 Nov 2026',
                           'timeSlot': timeText,
+                          'selectedSlots': _selectedSlots.toList(),
                           'rentedEquipments': selectedItems,
                           'totalPaid': _totalAmount,
                         });
+
+                        await ref.read(rawVenuesProvider.notifier).fetchVenues();
+
+                        if (!context.mounted) return;
+                        setState(() => _isSubmitting = false);
 
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => ETicketScreen(
-                              bookingCode: code,
+                              bookingCode: (savedBooking['bookingCode'] as String?) ?? fallbackCode,
                               venueName: venueName.toUpperCase(),
                               courtName: courtName,
+                              dateText: (savedBooking['dateText'] as String?) ?? 'Hari Ini, 23 Nov 2026',
                               timeSlot: timeText,
                               rentedEquipments: selectedItems,
                               totalPaid: _totalAmount,
@@ -254,7 +267,13 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
                           ),
                         );
                       },
-                child: Text('Lanjut Bayar', style: AppTypography.labelButton),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : Text('Lanjut Bayar', style: AppTypography.labelButton),
               ),
             ],
           ),

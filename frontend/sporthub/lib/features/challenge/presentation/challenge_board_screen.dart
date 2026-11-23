@@ -13,13 +13,13 @@ class ChallengeBoardScreen extends ConsumerStatefulWidget {
 }
 
 class _ChallengeBoardScreenState extends ConsumerState<ChallengeBoardScreen> {
-  bool _isOpponentTab = true;
+  bool _showOpponentTab = true;
 
   @override
   Widget build(BuildContext context) {
     final allChallenges = ref.watch(challengeListProvider);
-    final filteredChallenges = allChallenges
-        .where((item) => (item['isOpponent'] as bool) == _isOpponentTab)
+    final filtered = allChallenges
+        .where((c) => (c['isOpponent'] as bool) == _showOpponentTab)
         .toList();
 
     return SafeArea(
@@ -29,13 +29,21 @@ class _ChallengeBoardScreenState extends ConsumerState<ChallengeBoardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('PAPAN TANTANGAN', style: AppTypography.displayLarge),
+                Expanded(
+                  child: Text(
+                    'PAPAN TANTANGAN',
+                    style: AppTypography.displayLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryRed,
                     foregroundColor: AppColors.textWhite,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     minimumSize: const Size(44, 44),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
@@ -52,6 +60,7 @@ class _ChallengeBoardScreenState extends ConsumerState<ChallengeBoardScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Toggle Cari Lawan vs Cari Rekan
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -62,47 +71,62 @@ class _ChallengeBoardScreenState extends ConsumerState<ChallengeBoardScreen> {
                 children: [
                   Expanded(
                     child: GestureDetector(
-                      onTap: () => setState(() => _isOpponentTab = true),
+                      onTap: () => setState(() => _showOpponentTab = true),
                       child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: _isOpponentTab ? AppColors.primaryRed : Colors.transparent,
+                          color: _showOpponentTab ? AppColors.primaryRed : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text('Cari Lawan', style: AppTypography.labelButton),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Cari Lawan',
+                          style: TextStyle(
+                            color: _showOpponentTab ? AppColors.textWhite : AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   Expanded(
                     child: GestureDetector(
-                      onTap: () => setState(() => _isOpponentTab = false),
+                      onTap: () => setState(() => _showOpponentTab = false),
                       child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: !_isOpponentTab ? AppColors.primaryRed : Colors.transparent,
+                          color: !_showOpponentTab ? AppColors.primaryRed : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text('Cari Rekan', style: AppTypography.labelButton),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Cari Rekan',
+                          style: TextStyle(
+                            color: !_showOpponentTab ? AppColors.textWhite : AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
             Expanded(
-              child: filteredChallenges.isEmpty
+              child: filtered.isEmpty
                   ? Center(
-                      child: Text('Belum ada postingan pada kategori ini', style: AppTypography.bodyMedium),
+                      child: Text(
+                        'Belum ada postingan pada kategori ini',
+                        style: AppTypography.bodyMedium,
+                      ),
                     )
                   : ListView.separated(
-                      itemCount: filteredChallenges.length,
+                      itemCount: filtered.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 14),
                       itemBuilder: (context, index) {
-                        final item = filteredChallenges[index];
+                        final item = filtered[index];
                         return Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
@@ -115,21 +139,27 @@ class _ChallengeBoardScreenState extends ConsumerState<ChallengeBoardScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      item['schedule'] as String,
-                                      style: AppTypography.displayMedium.copyWith(fontSize: 20, color: AppColors.accentOrange),
+                                  Text(
+                                    item['schedule'] as String,
+                                    style: const TextStyle(
+                                      color: AppColors.accentOrange,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppColors.background,
+                                      color: AppColors.maroonGradient,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
                                       item['level'] as String,
-                                      style: const TextStyle(color: AppColors.textWhite, fontSize: 12, fontWeight: FontWeight.w600),
+                                      style: const TextStyle(
+                                        color: AppColors.textWhite,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -137,41 +167,45 @@ class _ChallengeBoardScreenState extends ConsumerState<ChallengeBoardScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 item['title'] as String,
-                                style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+                                style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 '${item['sport']} · ${item['venue']}',
                                 style: AppTypography.bodyMedium,
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '"${item['note']}"',
-                                style: AppTypography.handwrittenNote,
-                              ),
+                              if ((item['note'] as String).isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  '"${item['note']}"',
+                                  style: AppTypography.handwrittenNote.copyWith(fontSize: 13),
+                                ),
+                              ],
                               const SizedBox(height: 14),
                               SizedBox(
                                 width: double.infinity,
-                                height: 46,
+                                height: 44,
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primaryRed,
                                     foregroundColor: AppColors.textWhite,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                   ),
                                   onPressed: () {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          _isOpponentTab
-                                              ? 'Tantangan sparring terkirim!'
-                                              : 'Permintaan ajak main terkirim!',
+                                          _showOpponentTab
+                                              ? 'Tantangan sparring terkirim ke ${item['title']}!'
+                                              : 'Permintaan bergabung terkirim!',
                                         ),
                                       ),
                                     );
                                   },
                                   child: Text(
-                                    _isOpponentTab ? 'Tantang' : 'Ajak Main',
+                                    _showOpponentTab ? 'Terima Tantangan' : 'Ikut Gabung',
                                     style: AppTypography.labelButton,
                                   ),
                                 ),

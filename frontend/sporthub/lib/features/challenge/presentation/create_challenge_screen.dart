@@ -12,19 +12,22 @@ class CreateChallengeScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
-  bool _isOpponent = true;
-  String _selectedSport = 'Futsal';
-  String _selectedLevel = 'Menengah';
-
+  final _titleController = TextEditingController();
   final _scheduleController = TextEditingController();
   final _venueController = TextEditingController();
   final _noteController = TextEditingController();
 
+  bool _isOpponent = true;
+  String _selectedSport = 'Futsal';
+  String _selectedLevel = 'Menengah';
+  bool _isSubmitting = false;
+
   final _sports = ['Futsal', 'Badminton', 'Mini Soccer', 'Basket', 'Padel'];
-  final _levels = ['Pemula', 'Menengah', 'Mahir'];
+  final _levels = ['Pemula', 'Menengah', 'Kompetitif'];
 
   @override
   void dispose() {
+    _titleController.dispose();
     _scheduleController.dispose();
     _venueController.dispose();
     _noteController.dispose();
@@ -40,47 +43,54 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textWhite,
-        title: Text('POSTING TANTANGAN', style: AppTypography.displayMedium),
+        title: Text('BUAT TANTANGAN', style: AppTypography.displayMedium),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Tipe Pencarian', style: AppTypography.bodyMedium),
+            Text('Tipe Posting', style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _isOpponent = true),
-                    child: Container(
-                      height: 46,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: _isOpponent ? AppColors.primaryRed : AppColors.cardSurface,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text('Cari Lawan', style: AppTypography.labelButton),
-                    ),
+                  child: ChoiceChip(
+                    label: const Center(child: Text('Cari Lawan (Sparring)')),
+                    selected: _isOpponent,
+                    onSelected: (_) => setState(() => _isOpponent = true),
+                    backgroundColor: AppColors.cardSurface,
+                    selectedColor: AppColors.primaryRed,
+                    labelStyle: const TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.w600),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    side: BorderSide.none,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _isOpponent = false),
-                    child: Container(
-                      height: 46,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: !_isOpponent ? AppColors.primaryRed : AppColors.cardSurface,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text('Cari Rekan', style: AppTypography.labelButton),
-                    ),
+                  child: ChoiceChip(
+                    label: const Center(child: Text('Cari Rekan Main')),
+                    selected: !_isOpponent,
+                    onSelected: (_) => setState(() => _isOpponent = false),
+                    backgroundColor: AppColors.cardSurface,
+                    selectedColor: AppColors.primaryRed,
+                    labelStyle: const TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.w600),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    side: BorderSide.none,
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 20),
+
+            Text(_isOpponent ? 'Nama Tim Kamu' : 'Judul Ajakan', style: AppTypography.bodyMedium),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _titleController,
+              style: const TextStyle(color: AppColors.textWhite),
+              decoration: _inputDecoration(
+                _isOpponent ? 'Contoh: Garuda Futsal FC' : 'Contoh: Butuh 2 Pemain Badminton Ganda',
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -110,59 +120,51 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
 
             Text('Level Permainan', style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
-            Row(
-              children: _levels.map((level) {
-                final isSelected = _selectedLevel == level;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedLevel = level),
-                    child: Container(
-                      height: 44,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primaryRed : AppColors.cardSurface,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        level,
-                        style: TextStyle(
-                          color: isSelected ? AppColors.textWhite : AppColors.textSecondary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+            Wrap(
+              spacing: 8,
+              children: _levels.map((lvl) {
+                final isSelected = _selectedLevel == lvl;
+                return ChoiceChip(
+                  label: Text(lvl),
+                  selected: isSelected,
+                  onSelected: (_) => setState(() => _selectedLevel = lvl),
+                  backgroundColor: AppColors.cardSurface,
+                  selectedColor: AppColors.primaryRed,
+                  labelStyle: TextStyle(
+                    color: isSelected ? AppColors.textWhite : AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  side: BorderSide.none,
                 );
               }).toList(),
             ),
             const SizedBox(height: 20),
 
-            Text('Waktu Main (WIB)', style: AppTypography.bodyMedium),
+            Text('Jadwal Main', style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
             TextField(
               controller: _scheduleController,
               style: const TextStyle(color: AppColors.textWhite),
-              decoration: _inputDecoration('Contoh: Sabtu, 21 Nov · 20:00 WIB'),
+              decoration: _inputDecoration('Contoh: JUMAT, 27 NOV · 20:00 WIB'),
             ),
             const SizedBox(height: 20),
 
-            Text('Lokasi / Venue', style: AppTypography.bodyMedium),
+            Text('Lokasi Lapangan', style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
             TextField(
               controller: _venueController,
               style: const TextStyle(color: AppColors.textWhite),
-              decoration: _inputDecoration('Contoh: Arena Sport Center, Surabaya'),
+              decoration: _inputDecoration('Contoh: Arena Sport Center'),
             ),
             const SizedBox(height: 20),
 
-            Text('Catatan Tambahan', style: AppTypography.bodyMedium),
+            Text('Catatan Tambahan (Opsional)', style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
             TextField(
               controller: _noteController,
-              maxLines: 2,
               style: const TextStyle(color: AppColors.textWhite),
-              decoration: _inputDecoration('Contoh: Patungan sewa lapangan 50:50'),
+              decoration: _inputDecoration('Contoh: Patungan lapangan di lokasi'),
             ),
             const SizedBox(height: 28),
 
@@ -175,30 +177,44 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                   foregroundColor: AppColors.textWhite,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
-                onPressed: () {
-                  ref.read(challengeListProvider.notifier).addChallenge({
-                    'isOpponent': _isOpponent,
-                    'schedule': (_scheduleController.text.isEmpty
-                            ? 'SABTU, 21 NOV · 20:00 WIB'
-                            : _scheduleController.text)
-                        .toUpperCase(),
-                    'title': _isOpponent ? '${user.name} FC' : 'Butuh Pemain $_selectedSport (${user.name})',
-                    'sport': _selectedSport,
-                    'venue': _venueController.text.isEmpty
-                        ? 'Arena Sport Center, Surabaya'
-                        : _venueController.text,
-                    'level': _selectedLevel,
-                    'note': _noteController.text.isEmpty
-                        ? 'Yuk main bareng!'
-                        : _noteController.text,
-                  });
+                onPressed: _isSubmitting
+                    ? null
+                    : () async {
+                        setState(() => _isSubmitting = true);
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Tantangan berhasil diposting ke papan!')),
-                  );
-                  Navigator.pop(context);
-                },
-                child: Text('Posting ke Papan', style: AppTypography.labelButton),
+                        await ref.read(challengeListProvider.notifier).addChallenge({
+                          'userId': user.id,
+                          'isOpponent': _isOpponent,
+                          'schedule': _scheduleController.text.isEmpty
+                              ? 'JUMAT, 27 NOV · 20:00 WIB'
+                              : _scheduleController.text.toUpperCase(),
+                          'title': _titleController.text.isEmpty
+                              ? (_isOpponent ? '${user.name} FC' : 'Butuh Pemain $_selectedSport')
+                              : _titleController.text,
+                          'sport': _selectedSport,
+                          'venue': _venueController.text.isEmpty
+                              ? 'Arena Sport Center'
+                              : _venueController.text,
+                          'level': _selectedLevel,
+                          'note': _noteController.text.isEmpty
+                              ? 'Patungan lapangan di lokasi'
+                              : _noteController.text,
+                        });
+
+                        if (!context.mounted) return;
+                        setState(() => _isSubmitting = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Tantangan berhasil diposting ke Papan Tantangan!')),
+                        );
+                        Navigator.pop(context);
+                      },
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : Text('Posting Tantangan', style: AppTypography.labelButton),
               ),
             ),
           ],

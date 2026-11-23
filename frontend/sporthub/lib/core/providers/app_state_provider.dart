@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../network/api_client.dart';
 import '../services/location_service.dart';
 
 typedef StringList = List<String>;
@@ -31,25 +32,29 @@ final locationProvider =
 });
 
 // ---------------------------------------------------------------------------
-// 2. State Profil & Preferensi Pengguna
+// 2. State Profil & Autentikasi (POST /auth/login & PUT /auth/preferences)
 // ---------------------------------------------------------------------------
 class UserProfileState {
+  final String? id;
   final String name;
   final StringList favoriteSports;
   final String level;
 
   UserProfileState({
+    this.id,
     required this.name,
     required this.favoriteSports,
     required this.level,
   });
 
   UserProfileState copyWith({
+    String? id,
     String? name,
     StringList? favoriteSports,
     String? level,
   }) {
     return UserProfileState(
+      id: id ?? this.id,
       name: name ?? this.name,
       favoriteSports: favoriteSports ?? this.favoriteSports,
       level: level ?? this.level,
@@ -65,8 +70,46 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
           level: 'Menengah',
         ));
 
-  void updatePreferences(StringList sports, String level) {
+  Future<void> loginUser({String? phone, String? email, String? fullname}) async {
+    try {
+      final response = await ApiClient.dio.post('/auth/login', data: {
+        'phone': phone,
+        'email': email,
+        'fullname': fullname ?? state.name,
+        'favoriteSports': state.favoriteSports,
+        'skillLevel': state.level,
+      });
+
+      final token = response.data['token'] as String?;
+      final user = Map<String, dynamic>.from(response.data['user'] as Map);
+
+      if (token != null) {
+        await ApiClient.saveToken(token);
+      }
+
+      final sportsRaw = user['favorite_sports'] as List?;
+      state = UserProfileState(
+        id: user['id'] as String?,
+        name: (user['fullname'] as String?) ?? state.name,
+        favoriteSports: sportsRaw != null
+            ? sportsRaw.map((e) => e.toString()).toList()
+            : state.favoriteSports,
+        level: (user['skill_level'] as String?) ?? state.level,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> updatePreferences(StringList sports, String level) async {
     state = state.copyWith(favoriteSports: sports, level: level);
+    if (state.id != null) {
+      try {
+        await ApiClient.dio.put('/auth/preferences', data: {
+          'userId': state.id,
+          'favoriteSports': sports,
+          'skillLevel': level,
+        });
+      } catch (_) {}
+    }
   }
 }
 
@@ -76,82 +119,25 @@ final userProfileProvider =
 });
 
 // ---------------------------------------------------------------------------
-// 3. State Daftar Venue (Otomatis Terurut dari Jarak Terdekat GPS)
+// 3. State Daftar Venue dari PostgreSQL (GET /venues)
 // ---------------------------------------------------------------------------
-final rawVenuesProvider = Provider<DataMapList>((ref) {
-  return [
-    {
-      'id': 'ven-1',
-      'name': 'Arena Sport Center',
-      'sport': 'Futsal',
-      'city': 'Surabaya',
-      'address': 'Jl. Raya Darmo No. 12, Surabaya',
-      'hours': '07:00 - 23:00 WIB',
-      'price': 120000,
-      'rating': '4.8',
-      'lat': -7.2891,
-      'lng': 112.7344,
-      'courtName': 'Lapangan A · Vinyl Standar FIFA',
-      'bookedSlots': ['19:00'],
-      'equipments': [
-        {'id': 'eq-1', 'name': 'Bola Futsal Match', 'price': 25000, 'stock': 4, 'qty': 0},
-        {'id': 'eq-2', 'name': 'Rompi Tim (1 Set)', 'price': 20000, 'stock': 3, 'qty': 0},
-      ],
-    },
-    {
-      'id': 'ven-2',
-      'name': 'GOR Bintang Timur',
-      'sport': 'Badminton',
-      'city': 'Surabaya',
-      'address': 'Jl. Gubeng Kertajaya No. 45, Surabaya',
-      'hours': '08:00 - 22:00 WIB',
-      'price': 65000,
-      'rating': '4.7',
-      'lat': -7.2756,
-      'lng': 112.7568,
-      'courtName': 'Court 1 · Karpet Yonex BWF',
-      'bookedSlots': ['18:00', '20:00'],
-      'equipments': [
-        {'id': 'eq-3', 'name': 'Raket Carbon Pro', 'price': 30000, 'stock': 5, 'qty': 0},
-        {'id': 'eq-4', 'name': 'Shuttlecock (1 Tabung)', 'price': 85000, 'stock': 6, 'qty': 0},
-      ],
-    },
-    {
-      'id': 'ven-3',
-      'name': 'Darmo Mini Soccer Park',
-      'sport': 'Mini Soccer',
-      'city': 'Surabaya',
-      'address': 'Jl. Mayjen Sungkono No. 88, Surabaya',
-      'hours': '06:00 - 24:00 WIB',
-      'price': 450000,
-      'rating': '4.9',
-      'lat': -7.2912,
-      'lng': 112.7125,
-      'courtName': 'Field 1 · Rumput Sintetis FIFA',
-      'bookedSlots': ['21:00'],
-      'equipments': [
-        {'id': 'eq-5', 'name': 'Bola Size 5 Pro', 'price': 35000, 'stock': 3, 'qty': 0},
-        {'id': 'eq-6', 'name': 'Rompi Tim (2 Set)', 'price': 35000, 'stock': 4, 'qty': 0},
-      ],
-    },
-    {
-      'id': 'ven-4',
-      'name': 'Delta Futsal Sidoarjo',
-      'sport': 'Futsal',
-      'city': 'Sidoarjo',
-      'address': 'Jl. Pahlawan No. 10, Sidoarjo',
-      'hours': '08:00 - 23:00 WIB',
-      'price': 100000,
-      'rating': '4.6',
-      'lat': -7.4465,
-      'lng': 112.7178,
-      'courtName': 'Lapangan Interlock 1',
-      'bookedSlots': [],
-      'equipments': [
-        {'id': 'eq-7', 'name': 'Bola Futsal', 'price': 20000, 'stock': 5, 'qty': 0},
-      ],
-    },
-  ];
+class VenueNotifier extends StateNotifier<DataMapList> {
+  VenueNotifier() : super([]) {
+    fetchVenues();
+  }
+
+  Future<void> fetchVenues() async {
+    try {
+      final response = await ApiClient.dio.get('/venues');
+      final list = response.data['data'] as List;
+      state = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+  }
+}
+
+final rawVenuesProvider =
+    StateNotifierProvider<VenueNotifier, DataMapList>((ref) {
+  return VenueNotifier();
 });
 
 final nearbyVenuesProvider = Provider<DataMapList>((ref) {
@@ -162,8 +148,8 @@ final nearbyVenuesProvider = Provider<DataMapList>((ref) {
     final dist = LocationService.calculateDistanceKm(
       userLoc.latitude,
       userLoc.longitude,
-      v['lat'] as double,
-      v['lng'] as double,
+      (v['lat'] as num).toDouble(),
+      (v['lng'] as num).toDouble(),
     );
     return {
       ...v,
@@ -178,31 +164,29 @@ final nearbyVenuesProvider = Provider<DataMapList>((ref) {
 });
 
 // ---------------------------------------------------------------------------
-// 4. State Komunitas Radar (Otomatis Filter Radius 3 KM dari GPS Pengguna)
+// 4. State Komunitas Radar dari PostgreSQL (GET & POST /communities)
 // ---------------------------------------------------------------------------
 class CommunityNotifier extends StateNotifier<DataMapList> {
-  CommunityNotifier()
-      : super([
-          {
-            'name': 'Futsal Malam SBY',
-            'sport': 'Futsal',
-            'schedule': 'Tiap Selasa & Jumat, 20:00 WIB',
-            'members': 28,
-            'lat': -7.2850,
-            'lng': 112.7380,
-          },
-          {
-            'name': 'Tepok Bulu Gubeng',
-            'sport': 'Badminton',
-            'schedule': 'Tiap Rabu, 19:00 WIB',
-            'members': 19,
-            'lat': -7.2780,
-            'lng': 112.7480,
-          },
-        ]);
+  CommunityNotifier() : super([]) {
+    fetchCommunities();
+  }
 
-  void addCommunity(DataMap newCommunity) {
-    state = [newCommunity, ...state];
+  Future<void> fetchCommunities() async {
+    try {
+      final response = await ApiClient.dio.get('/communities');
+      final list = response.data['data'] as List;
+      state = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+  }
+
+  Future<void> addCommunity(DataMap newCommunity) async {
+    try {
+      final response = await ApiClient.dio.post('/communities', data: newCommunity);
+      final saved = Map<String, dynamic>.from(response.data['data'] as Map);
+      state = [saved, ...state];
+    } catch (_) {
+      state = [newCommunity, ...state];
+    }
   }
 }
 
@@ -220,8 +204,8 @@ final nearbyCommunitiesProvider = Provider<DataMapList>((ref) {
         final dist = LocationService.calculateDistanceKm(
           userLoc.latitude,
           userLoc.longitude,
-          c['lat'] as double,
-          c['lng'] as double,
+          (c['lat'] as num).toDouble(),
+          (c['lng'] as num).toDouble(),
         );
         return {...c, 'distanceKm': dist};
       })
@@ -230,24 +214,31 @@ final nearbyCommunitiesProvider = Provider<DataMapList>((ref) {
 });
 
 // ---------------------------------------------------------------------------
-// 5. State Daftar Booking / E-Tiket
+// 5. State Daftar Booking / E-Tiket dari PostgreSQL (GET & POST /bookings)
 // ---------------------------------------------------------------------------
 class BookingNotifier extends StateNotifier<DataMapList> {
-  BookingNotifier()
-      : super([
-          {
-            'bookingCode': 'SH-20261120-8842',
-            'venueName': 'ARENA SPORT CENTER',
-            'courtName': 'Lapangan A · Vinyl Standar FIFA',
-            'dateText': 'Jumat, 20 Nov 2026',
-            'timeSlot': '20:00 WIB (1 Jam)',
-            'rentedEquipments': ['1x Bola Futsal Match'],
-            'totalPaid': 145000,
-          },
-        ]);
+  BookingNotifier() : super([]) {
+    fetchBookings();
+  }
 
-  void addBooking(DataMap newBooking) {
-    state = [newBooking, ...state];
+  Future<void> fetchBookings() async {
+    try {
+      final response = await ApiClient.dio.get('/bookings');
+      final list = response.data['data'] as List;
+      state = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+  }
+
+  Future<DataMap> addBooking(DataMap newBooking) async {
+    try {
+      final response = await ApiClient.dio.post('/bookings', data: newBooking);
+      final saved = Map<String, dynamic>.from(response.data['data'] as Map);
+      state = [saved, ...state];
+      return saved;
+    } catch (_) {
+      state = [newBooking, ...state];
+      return newBooking;
+    }
   }
 }
 
@@ -257,33 +248,29 @@ final bookingListProvider =
 });
 
 // ---------------------------------------------------------------------------
-// 6. State Papan Tantangan
+// 6. State Papan Tantangan dari PostgreSQL (GET & POST /challenges)
 // ---------------------------------------------------------------------------
 class ChallengeNotifier extends StateNotifier<DataMapList> {
-  ChallengeNotifier()
-      : super([
-          {
-            'isOpponent': true,
-            'schedule': 'KAMIS, 20 NOV · 20:00 WIB',
-            'title': 'Garuda Futsal FC',
-            'sport': 'Futsal',
-            'venue': 'Arena Sport Center (1.5 km)',
-            'level': 'Menengah',
-            'note': 'Main santai tapi serius, patungan lapangan di lokasi',
-          },
-          {
-            'isOpponent': false,
-            'schedule': 'JUMAT, 21 NOV · 19:00 WIB',
-            'title': 'Butuh 2 Pemain Badminton Ganda',
-            'sport': 'Badminton',
-            'venue': 'GOR Bintang Timur (2.0 km)',
-            'level': 'Pemula',
-            'note': 'Shuttlecock patungan, yang penting keringetan bareng',
-          },
-        ]);
+  ChallengeNotifier() : super([]) {
+    fetchChallenges();
+  }
 
-  void addChallenge(DataMap item) {
-    state = [item, ...state];
+  Future<void> fetchChallenges() async {
+    try {
+      final response = await ApiClient.dio.get('/challenges');
+      final list = response.data['data'] as List;
+      state = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+  }
+
+  Future<void> addChallenge(DataMap item) async {
+    try {
+      final response = await ApiClient.dio.post('/challenges', data: item);
+      final saved = Map<String, dynamic>.from(response.data['data'] as Map);
+      state = [saved, ...state];
+    } catch (_) {
+      state = [item, ...state];
+    }
   }
 }
 
