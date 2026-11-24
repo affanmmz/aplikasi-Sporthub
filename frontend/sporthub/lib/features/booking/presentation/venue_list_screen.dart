@@ -17,7 +17,14 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
   String _selectedSport = 'Semua';
   String _searchQuery = '';
 
-  final _sports = ['Semua', 'Futsal', 'Badminton', 'Mini Soccer', 'Basket', 'Padel'];
+  final _sports = [
+    'Semua',
+    'Futsal',
+    'Badminton',
+    'Mini Soccer',
+    'Basket',
+    'Padel'
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +32,8 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
     final venues = ref.watch(nearbyVenuesProvider);
 
     final filteredVenues = venues.where((v) {
-      final matchesSport = _selectedSport == 'Semua' || v['sport'] == _selectedSport;
+      final matchesSport =
+          _selectedSport == 'Semua' || v['sport'] == _selectedSport;
       final name = (v['name'] as String).toLowerCase();
       final matchesQuery = name.contains(_searchQuery.toLowerCase());
       return matchesSport && matchesQuery;
@@ -38,32 +46,49 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('LAPANGAN TERDEKAT', style: AppTypography.displayLarge),
+                Expanded(
+                  child: Text(
+                    'LAPANGAN TERDEKAT',
+                    style: AppTypography.displayLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
                 InkWell(
-                  onTap: () => ref.read(locationProvider.notifier).refreshLocation(),
+                  onTap: () =>
+                      ref.read(locationProvider.notifier).refreshLocation(),
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    constraints: const BoxConstraints(maxWidth: 140),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppColors.cardSurface,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          userLoc.isGpsActive ? Icons.my_location : Icons.location_off,
+                          userLoc.isGpsActive
+                              ? Icons.my_location
+                              : Icons.location_off,
                           color: AppColors.accentOrange,
                           size: 16,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          userLoc.cityName,
-                          style: const TextStyle(
-                            color: AppColors.textWhite,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            userLoc.cityName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textWhite,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -80,14 +105,14 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
               style: AppTypography.bodyMedium,
             ),
             const SizedBox(height: 16),
-
             TextField(
               onChanged: (val) => setState(() => _searchQuery = val),
               style: const TextStyle(color: AppColors.textWhite),
               decoration: InputDecoration(
                 hintText: 'Cari nama GOR atau lapangan...',
                 hintStyle: AppTypography.bodyMedium,
-                prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
+                prefixIcon:
+                    const Icon(Icons.search, color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.cardSurface,
                 border: OutlineInputBorder(
@@ -97,7 +122,6 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
               ),
             ),
             const SizedBox(height: 14),
-
             SizedBox(
               height: 42,
               child: ListView.separated(
@@ -114,21 +138,24 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
                     backgroundColor: AppColors.cardSurface,
                     selectedColor: AppColors.primaryRed,
                     labelStyle: TextStyle(
-                      color: isSelected ? AppColors.textWhite : AppColors.textSecondary,
+                      color: isSelected
+                          ? AppColors.textWhite
+                          : AppColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
                     side: BorderSide.none,
                   );
                 },
               ),
             ),
             const SizedBox(height: 16),
-
             Expanded(
               child: filteredVenues.isEmpty
                   ? Center(
-                      child: Text('Venue tidak ditemukan', style: AppTypography.bodyMedium),
+                      child: Text('Venue tidak ditemukan',
+                          style: AppTypography.bodyMedium),
                     )
                   : ListView.separated(
                       itemCount: filteredVenues.length,
@@ -159,30 +186,42 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
                                     color: AppColors.maroonGradient,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
-                                  child: const Icon(Icons.stadium_rounded, color: AppColors.accentOrange, size: 34),
+                                  child: const Icon(Icons.stadium_rounded,
+                                      color: AppColors.accentOrange, size: 34),
                                 ),
                                 const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           Expanded(
                                             child: Text(
                                               venue['name'] as String,
-                                              style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w700),
+                                              style: AppTypography.bodyLarge
+                                                  .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700),
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                           Row(
                                             children: [
-                                              const Icon(Icons.star, color: AppColors.accentOrange, size: 14),
+                                              const Icon(Icons.star,
+                                                  color: AppColors.accentOrange,
+                                                  size: 14),
                                               const SizedBox(width: 3),
                                               Text(
                                                 venue['rating'] as String,
-                                                style: const TextStyle(color: AppColors.textWhite, fontSize: 12, fontWeight: FontWeight.bold),
+                                                style: const TextStyle(
+                                                    color: AppColors.textWhite,
+                                                    fontSize: 12,
+                                                    fontWeight:
+                                                        FontWeight.bold),
                                               ),
                                             ],
                                           ),
@@ -191,12 +230,14 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
                                       const SizedBox(height: 4),
                                       Text(
                                         '${venue['sport']} · ${venue['distanceKm']} km · ${venue['city']}',
-                                        style: AppTypography.bodyMedium.copyWith(fontSize: 12),
+                                        style: AppTypography.bodyMedium
+                                            .copyWith(fontSize: 12),
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
                                         'Mulai ${formatRupiah(venue['price'] as int)}/jam',
-                                        style: AppTypography.statNumber.copyWith(fontSize: 18),
+                                        style: AppTypography.statNumber
+                                            .copyWith(fontSize: 18),
                                       ),
                                     ],
                                   ),

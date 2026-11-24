@@ -4,7 +4,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../shared/widgets/main_scaffold.dart';
 
 final GoRouter appRouter = GoRouter(
-  initialLocation: '/onboarding',
+  initialLocation: '/home',
   routes: [
     GoRoute(
       path: '/onboarding',

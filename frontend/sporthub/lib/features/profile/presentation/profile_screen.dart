@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/providers/app_state_provider.dart';
@@ -8,6 +7,18 @@ import '../../booking/presentation/eticket_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  String _getInitials(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'SH';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return trimmed.length >= 2
+        ? trimmed.substring(0, 2).toUpperCase()
+        : trimmed[0].toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,7 +34,7 @@ class ProfileScreen extends ConsumerWidget {
             Text('PROFIL PEMAIN', style: AppTypography.displayLarge),
             const SizedBox(height: 16),
 
-            // Kartu Identitas Pemain (Dinamis dari Onboarding)
+            // Kartu Identitas Pemain (Dinamis sesuai akun yang login/register)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -35,14 +46,27 @@ class ProfileScreen extends ConsumerWidget {
                   CircleAvatar(
                     radius: 30,
                     backgroundColor: AppColors.primaryRed,
-                    child: Text('SH', style: AppTypography.displayMedium),
+                    child: Text(
+                      _getInitials(user.name),
+                      style: AppTypography.displayMedium,
+                    ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(user.name, style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          user.name,
+                          style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        if (user.email.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            user.email,
+                            style: AppTypography.bodyMedium.copyWith(fontSize: 12),
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         Text(
                           '${user.favoriteSports.join(', ')} · Level ${user.level}',
@@ -108,7 +132,10 @@ class ProfileScreen extends ConsumerWidget {
                           children: [
                             Text(
                               item['venueName'] as String,
-                              style: AppTypography.displayMedium.copyWith(color: AppColors.textDark, fontSize: 20),
+                              style: AppTypography.displayMedium.copyWith(
+                                color: AppColors.textDark,
+                                fontSize: 20,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -118,7 +145,11 @@ class ProfileScreen extends ConsumerWidget {
                             const SizedBox(height: 4),
                             const Text(
                               'Ketuk untuk buka QR Check-In →',
-                              style: TextStyle(color: AppColors.primaryRed, fontWeight: FontWeight.bold, fontSize: 12),
+                              style: TextStyle(
+                                color: AppColors.primaryRed,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
                             ),
                           ],
                         ),
@@ -139,9 +170,12 @@ class ProfileScreen extends ConsumerWidget {
                   side: const BorderSide(color: AppColors.accentOrange),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
-                onPressed: () => context.go('/login'),
+                onPressed: () => ref.read(userProfileProvider.notifier).logout(),
                 icon: const Icon(Icons.logout_rounded),
-                label: Text('Keluar Akun', style: AppTypography.labelButton.copyWith(color: AppColors.accentOrange)),
+                label: Text(
+                  'Keluar Akun',
+                  style: AppTypography.labelButton.copyWith(color: AppColors.accentOrange),
+                ),
               ),
             ),
           ],

@@ -28,6 +28,72 @@ export const createCommunity = async (req, res) => {
   }
 };
 
+export const joinCommunity = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, userName } = req.body;
+
+    if (userId) {
+      const check = await pool.query(
+        'SELECT 1 FROM community_members WHERE community_id = $1 AND user_id = $2',
+        [id, userId]
+      );
+      if (check.rows.length === 0) {
+        await pool.query(
+          'INSERT INTO community_members (community_id, user_id) VALUES ($1, $2)',
+          [id, userId]
+        );
+        await pool.query(
+          'UPDATE communities SET members = members + 1 WHERE id = $1',
+          [id]
+        );
+        // Pesan sistem otomatis saat anggota baru masuk grup
+        await pool.query(
+          `INSERT INTO community_messages (id, community_id, user_id, sender_name, message)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [nanoid(16), id, userId, 'Sistem', `${userName || 'Pemain'} bergabung ke grup!`]
+        );
+      }
+    }
+
+    const updated = await pool.query('SELECT * FROM communities WHERE id = $1', [id]);
+    res.json({ data: updated.rows[0] });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const getCommunityMessages = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      'SELECT * FROM community_messages WHERE community_id = $1 ORDER BY created_at ASC',
+      [id]
+    );
+    res.json({ data: result.rows });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const sendCommunityMessage = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, senderName, message } = req.body;
+
+    const inserted = await pool.query(
+      `INSERT INTO community_messages (id, community_id, user_id, sender_name, message)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *`,
+      [nanoid(16), id, userId || null, senderName || 'Pemain', message]
+    );
+
+    res.status(201).json({ data: inserted.rows[0] });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const getChallenges = async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM challenges ORDER BY created_at DESC');
