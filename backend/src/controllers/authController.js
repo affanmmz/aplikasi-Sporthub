@@ -4,6 +4,30 @@ import pool from '../config/db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'sporthub_secret_key_2026';
 
+export const getMe = async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, message: 'Token tidak ditemukan' });
+  }
+
+  try {
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const result = await pool.query(
+      'SELECT id, fullname, email, favorite_sports, skill_level FROM users WHERE id = $1',
+      [decoded.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'User tidak ditemukan' });
+    }
+
+    res.json({ success: true, user: result.rows[0] });
+  } catch (err) {
+    res.status(401).json({ success: false, message: 'Sesi telah berakhir, silakan login ulang' });
+  }
+};
+
 export const registerUser = async (req, res) => {
   const {
     fullname,

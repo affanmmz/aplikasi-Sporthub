@@ -152,102 +152,120 @@ class _VenueListScreenState extends ConsumerState<VenueListScreen> {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: filteredVenues.isEmpty
-                  ? Center(
-                      child: Text('Venue tidak ditemukan',
-                          style: AppTypography.bodyMedium),
-                    )
-                  : ListView.separated(
-                      itemCount: filteredVenues.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 14),
-                      itemBuilder: (context, index) {
-                        final venue = filteredVenues[index];
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => VenueDetailScreen(venue: venue),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardSurface,
-                              borderRadius: BorderRadius.circular(22),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 76,
-                                  height: 76,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.maroonGradient,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: const Icon(Icons.stadium_rounded,
-                                      color: AppColors.accentOrange, size: 34),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              venue['name'] as String,
-                                              style: AppTypography.bodyLarge
-                                                  .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w700),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          Row(
-                                            children: [
-                                              const Icon(Icons.star,
-                                                  color: AppColors.accentOrange,
-                                                  size: 14),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                venue['rating'] as String,
-                                                style: const TextStyle(
-                                                    color: AppColors.textWhite,
-                                                    fontSize: 12,
-                                                    fontWeight:
-                                                        FontWeight.bold),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${venue['sport']} · ${venue['distanceKm']} km · ${venue['city']}',
-                                        style: AppTypography.bodyMedium
-                                            .copyWith(fontSize: 12),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Mulai ${formatRupiah(venue['price'] as int)}/jam',
-                                        style: AppTypography.statNumber
-                                            .copyWith(fontSize: 18),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+              child: RefreshIndicator(
+                color: AppColors.primaryRed,
+                onRefresh: () =>
+                    ref.read(rawVenuesProvider.notifier).fetchVenues(),
+                child: filteredVenues.isEmpty
+                    ? ListView(
+                        children: [
+                          const SizedBox(height: 100),
+                          Center(
+                            child: Text(
+                              venues.isEmpty
+                                  ? 'Memuat daftar venue...'
+                                  : 'Venue tidak ditemukan',
+                              style: AppTypography.bodyMedium,
                             ),
                           ),
-                        );
-                      },
-                    ),
+                        ],
+                      )
+                    : ListView.separated(
+                        itemCount: filteredVenues.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 14),
+                        itemBuilder: (context, index) {
+                          final venue = filteredVenues[index];
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      VenueDetailScreen(venue: venue),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.cardSurface,
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 76,
+                                    height: 76,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.maroonGradient,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: const Icon(Icons.stadium_rounded,
+                                        color: AppColors.accentOrange,
+                                        size: 34),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                venue['name'] as String,
+                                                style: AppTypography.bodyLarge
+                                                    .copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.star,
+                                                    color:
+                                                        AppColors.accentOrange,
+                                                    size: 14),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  venue['rating'] as String,
+                                                  style: const TextStyle(
+                                                      color:
+                                                          AppColors.textWhite,
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.bold),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${venue['sport']} · ${venue['distanceKm']} km · ${venue['city']}',
+                                          style: AppTypography.bodyMedium
+                                              .copyWith(fontSize: 12),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Mulai ${formatRupiah(venue['price'] as int)}/jam',
+                                          style: AppTypography.statNumber
+                                              .copyWith(fontSize: 18),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
             ),
           ],
         ),

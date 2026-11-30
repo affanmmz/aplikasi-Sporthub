@@ -1,8 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
-  static const String baseUrl = 'http://10.0.2.2:5000/api/v1';
+  static String get baseUrl => kIsWeb
+      ? 'http://localhost:5000/api/v1'
+      : 'http://10.0.2.2:5000/api/v1';
 
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
@@ -24,6 +27,10 @@ class ApiClient {
         },
       ),
     );
+
+  static Future<String?> getToken() async {
+    return await _storage.read(key: 'jwt_token');
+  }
 
   static Future<void> saveToken(String token) async {
     await _storage.write(key: 'jwt_token', value: token);

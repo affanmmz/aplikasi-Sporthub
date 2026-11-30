@@ -8,7 +8,8 @@ class CreateChallengeScreen extends ConsumerStatefulWidget {
   const CreateChallengeScreen({super.key});
 
   @override
-  ConsumerState<CreateChallengeScreen> createState() => _CreateChallengeScreenState();
+  ConsumerState<CreateChallengeScreen> createState() =>
+      _CreateChallengeScreenState();
 }
 
 class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
@@ -20,10 +21,12 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
   bool _isOpponent = true;
   String _selectedSport = 'Futsal';
   String _selectedLevel = 'Menengah';
+  int _maxPlayers = 4;
   bool _isSubmitting = false;
 
   final _sports = ['Futsal', 'Badminton', 'Mini Soccer', 'Basket', 'Padel'];
   final _levels = ['Pemula', 'Menengah', 'Kompetitif'];
+  final _quotas = [2, 4, 6, 8, 10, 12];
 
   @override
   void dispose() {
@@ -61,8 +64,10 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                     onSelected: (_) => setState(() => _isOpponent = true),
                     backgroundColor: AppColors.cardSurface,
                     selectedColor: AppColors.primaryRed,
-                    labelStyle: const TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.w600),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    labelStyle: const TextStyle(
+                        color: AppColors.textWhite, fontWeight: FontWeight.w600),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
                     side: BorderSide.none,
                   ),
                 ),
@@ -74,8 +79,10 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                     onSelected: (_) => setState(() => _isOpponent = false),
                     backgroundColor: AppColors.cardSurface,
                     selectedColor: AppColors.primaryRed,
-                    labelStyle: const TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.w600),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    labelStyle: const TextStyle(
+                        color: AppColors.textWhite, fontWeight: FontWeight.w600),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
                     side: BorderSide.none,
                   ),
                 ),
@@ -83,16 +90,48 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             ),
             const SizedBox(height: 20),
 
-            Text(_isOpponent ? 'Nama Tim Kamu' : 'Judul Ajakan', style: AppTypography.bodyMedium),
+            Text(_isOpponent ? 'Nama Tim Kamu' : 'Judul Ajakan Mabar',
+                style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
             TextField(
               controller: _titleController,
               style: const TextStyle(color: AppColors.textWhite),
               decoration: _inputDecoration(
-                _isOpponent ? 'Contoh: Garuda Futsal FC' : 'Contoh: Butuh 2 Pemain Badminton Ganda',
+                _isOpponent
+                    ? 'Contoh: Garuda Futsal FC'
+                    : 'Contoh: Mabar Badminton Ganda Santai',
               ),
             ),
             const SizedBox(height: 20),
+
+            if (!_isOpponent) ...[
+              Text('Total Kuota Pemain (Termasuk Kamu)',
+                  style: AppTypography.bodyMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: _quotas.map((q) {
+                  final isSelected = _maxPlayers == q;
+                  return ChoiceChip(
+                    label: Text('$q Orang'),
+                    selected: isSelected,
+                    onSelected: (_) => setState(() => _maxPlayers = q),
+                    backgroundColor: AppColors.cardSurface,
+                    selectedColor: AppColors.primaryRed,
+                    labelStyle: TextStyle(
+                      color: isSelected
+                          ? AppColors.textWhite
+                          : AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    side: BorderSide.none,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+            ],
 
             Text('Cabang Olahraga', style: AppTypography.bodyMedium),
             const SizedBox(height: 8),
@@ -108,10 +147,13 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                   backgroundColor: AppColors.cardSurface,
                   selectedColor: AppColors.primaryRed,
                   labelStyle: TextStyle(
-                    color: isSelected ? AppColors.textWhite : AppColors.textSecondary,
+                    color: isSelected
+                        ? AppColors.textWhite
+                        : AppColors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   side: BorderSide.none,
                 );
               }).toList(),
@@ -131,10 +173,13 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                   backgroundColor: AppColors.cardSurface,
                   selectedColor: AppColors.primaryRed,
                   labelStyle: TextStyle(
-                    color: isSelected ? AppColors.textWhite : AppColors.textSecondary,
+                    color: isSelected
+                        ? AppColors.textWhite
+                        : AppColors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   side: BorderSide.none,
                 );
               }).toList(),
@@ -164,7 +209,8 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             TextField(
               controller: _noteController,
               style: const TextStyle(color: AppColors.textWhite),
-              decoration: _inputDecoration('Contoh: Patungan lapangan di lokasi'),
+              decoration:
+                  _inputDecoration('Contoh: Patungan lapangan di lokasi'),
             ),
             const SizedBox(height: 28),
 
@@ -175,21 +221,28 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryRed,
                   foregroundColor: AppColors.textWhite,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                 ),
                 onPressed: _isSubmitting
                     ? null
                     : () async {
                         setState(() => _isSubmitting = true);
 
-                        await ref.read(challengeListProvider.notifier).addChallenge({
+                        await ref
+                            .read(challengeListProvider.notifier)
+                            .addChallenge({
                           'userId': user.id,
+                          'creatorName': user.name,
                           'isOpponent': _isOpponent,
+                          'maxPlayers': _isOpponent ? 2 : _maxPlayers,
                           'schedule': _scheduleController.text.isEmpty
                               ? 'JUMAT, 27 NOV · 20:00 WIB'
                               : _scheduleController.text.toUpperCase(),
                           'title': _titleController.text.isEmpty
-                              ? (_isOpponent ? '${user.name} FC' : 'Butuh Pemain $_selectedSport')
+                              ? (_isOpponent
+                                  ? '${user.name} FC'
+                                  : 'Mabar $_selectedSport')
                               : _titleController.text,
                           'sport': _selectedSport,
                           'venue': _venueController.text.isEmpty
@@ -204,7 +257,9 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                         if (!context.mounted) return;
                         setState(() => _isSubmitting = false);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Tantangan berhasil diposting ke Papan Tantangan!')),
+                          const SnackBar(
+                              content: Text(
+                                  'Postingan berhasil diterbitkan ke Papan Tantangan!')),
                         );
                         Navigator.pop(context);
                       },
@@ -212,9 +267,10 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2),
                       )
-                    : Text('Posting Tantangan', style: AppTypography.labelButton),
+                    : Text('Posting Sekarang', style: AppTypography.labelButton),
               ),
             ),
           ],
