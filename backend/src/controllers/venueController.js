@@ -1,166 +1,295 @@
+import { nanoid } from 'nanoid';
 import pool from '../config/db.js';
 
 export const getVenues = async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM venues ORDER BY name ASC');
-    res.json({ success: true, data: result.rows });
+    const result = await pool.query('SELECT * FROM venues ORDER BY id DESC');
+    res.json({ data: result.rows, venues: result.rows });
   } catch (err) {
-    console.error('getVenues error:', err);
-    res.status(500).json({ success: false, message: 'Gagal mengambil data venue' });
+    res.status(500).json({ message: err.message });
   }
 };
 
-const formatBooking = (row) => ({
-  id: row.id,
-  userId: row.user_id,
-  bookingCode: row.booking_code,
-  venueName: row.venue_name,
-  courtName: row.court_name,
-  dateText: row.date_text,
-  timeSlot: row.time_slot,
-  rentedEquipments: row.rented_equipments || [],
-  totalPaid: Number(row.total_paid),
-  status: row.status || 'booked',
-});
-
 export const getBookings = async (req, res) => {
-  const { userId, venueName, dateText } = req.query;
-
   try {
-    let result;
-    if (venueName && dateText) {
-      result = await pool.query(
-        `SELECT * FROM bookings
-         WHERE venue_name = $1 AND date_text = $2 AND COALESCE(status, 'booked') != 'cancelled'
-         ORDER BY created_at DESC`,
-        [venueName, dateText]
-      );
-    } else if (userId) {
-      result = await pool.query(
-        'SELECT * FROM bookings WHERE user_id = $1 ORDER BY created_at DESC',
-        [userId]
-      );
-    } else {
-      result = await pool.query('SELECT * FROM bookings ORDER BY created_at DESC');
+    const { userId, venueName, dateText } = req.query;
+    const conditions = [];
+    const params = [];
+
+    if (userId) {
+      params.push(userId);
+      conditions.push(`user_id = $${params.length}`);
+    }
+    if (venueName) {
+      params.push(venueName.toUpperCase());
+      conditions.push(`UPPER(venue_name) = $${params.length}`);
+      conditions.push(`status != 'cancelled'`);
+    }
+    if (dateText) {
+      params.push(dateText);
+      conditions.push(`date_text = $${params.length}`);
     }
 
-    res.json({ success: true, data: result.rows.map(formatBooking) });
+    const whereClause =
+      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const query = `SELECT * FROM bookings ${whereClause} ORDER BY created_at DESC`;
+
+    const result = await pool.query(query, params);
+    res.json({ data: result.rows, bookings: result.rows });
   } catch (err) {
-    console.error('getBookings error:', err);
-    res.status(500).json({ success: false, message: 'Gagal mengambil data booking' });
+    res.status(500).json({ message: err.message });
   }
 };
 
 export const createBooking = async (req, res) => {
-  const {
-    userId,
-    bookingCode,
-    venueName,
-    courtName,
-    dateText,
-    timeSlot,
-    selectedSlots = [],
-    rentedEquipments = [],
-    totalPaid,
-  } = req.body;
-
   try {
-    const existing = await pool.query(
-      `SELECT id, time_slot FROM bookings
-       WHERE venue_name = $1 AND court_name = $2 AND date_text = $3
-       AND COALESCE(status, 'booked') != 'cancelled'`,
-      [venueName, courtName, dateText]
+    const {
+      userId,
+      venueId,
+      venueName,
+      courtName,
+      dateText,
+      timeSlot,
+      equipments,
+      totalPaid,
+    } = req.body;
+
+    if (!venueName || !dateText || !timeSlot) {
+      return res.status(400).json({ message: 'Data pemesanan tidak lengkap' });
+    }
+
+    const conflict = await pool.query(
+      `SELECT id FROM bookings
+       WHERE UPPER(venue_name) = UPPER($1) AND date_text = $2 AND time_slot = $3 AND status != 'cancelled'`,
+      [venueName, dateText, timeSlot]
     );
 
-    const hasConflict = existing.rows.some((row) => {
-      if (row.time_slot === timeSlot) return true;
-      return Array.isArray(selectedSlots) && selectedSlots.some((s) => row.time_slot.includes(s));
-    });
-
-    if (hasConflict) {
+    if (conflict.rows.length > 0) {
       return res.status(409).json({
-        success: false,
-        message: 'Maaf, jadwal lapangan pada jam tersebut sudah dipesan pemain lain.',
+        message: 'Slot jam pada tanggal tersebut sudah dipesan pemain lain',
       });
     }
 
-    const id = `bkg-${Date.now()}`;
-    const result = await pool.query(
-      `INSERT INTO bookings (id, user_id, booking_code, venue_name, court_name, date_text, time_slot, rented_equipments, total_paid, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'booked')
-       RETURNING *`,
+    const id = `bk-${nanoid(10)}`;
+    const bookingCode = `SH-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const inserted = await pool.query(
+      `INSERT INTO bookings (
+        id, user_id, venue_id, venue_name, court_name, date_text, time_slot,
+        equipments, total_paid, status, booking_code
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, 'booked', $10)
+      RETURNING *`,
       [
         id,
         userId || null,
-        bookingCode,
+        venueId || null,
         venueName,
-        courtName,
+        courtName || 'Lapangan Utama',
         dateText,
         timeSlot,
-        rentedEquipments,
-        totalPaid,
+        JSON.stringify(equipments || []),
+        Number(totalPaid) || 0,
+        bookingCode,
       ]
     );
 
-    res.status(201).json({ success: true, data: formatBooking(result.rows[0]) });
+    res.status(201).json({
+      message: 'Booking berhasil',
+      data: inserted.rows[0],
+      booking: inserted.rows[0],
+    });
   } catch (err) {
-    console.error('createBooking error:', err);
-    res.status(500).json({ success: false, message: 'Gagal menyimpan booking' });
+    res.status(500).json({ message: err.message });
   }
 };
 
 export const checkInBooking = async (req, res) => {
-  const { id } = req.params;
-  const { userId } = req.body;
-
   try {
-    const existing = await pool.query('SELECT * FROM bookings WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'E-Tiket tidak ditemukan' });
-    }
-    const current = existing.rows[0];
-    if (userId && current.user_id && current.user_id !== userId) {
-      return res.status(403).json({ success: false, message: 'Akses ditolak' });
-    }
-    if (current.status === 'cancelled') {
-      return res.status(400).json({ success: false, message: 'Tiket sudah dibatalkan' });
-    }
-
+    const { id } = req.params;
     const updated = await pool.query(
-      `UPDATE bookings SET status = 'checked_in' WHERE id = $1 RETURNING *`,
+      `UPDATE bookings SET status = 'checked_in'
+       WHERE id = $1 AND status = 'booked'
+       RETURNING *`,
       [id]
     );
-    res.json({ success: true, data: formatBooking(updated.rows[0]) });
+
+    if (updated.rows.length === 0) {
+      return res.status(400).json({ message: 'Tiket tidak valid atau sudah dipakai' });
+    }
+
+    res.json({ message: 'Check-In berhasil', data: updated.rows[0] });
   } catch (err) {
-    console.error('checkInBooking error:', err);
-    res.status(500).json({ success: false, message: 'Gagal melakukan check-in' });
+    res.status(500).json({ message: err.message });
   }
 };
 
 export const cancelBooking = async (req, res) => {
-  const { id } = req.params;
-  const { userId } = req.body;
-
   try {
-    const existing = await pool.query('SELECT * FROM bookings WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'E-Tiket tidak ditemukan' });
+    const { id } = req.params;
+    const updated = await pool.query(
+      `UPDATE bookings SET status = 'cancelled'
+       WHERE id = $1 AND status = 'booked'
+       RETURNING *`,
+      [id]
+    );
+
+    if (updated.rows.length === 0) {
+      return res.status(400).json({ message: 'Booking tidak dapat dibatalkan' });
     }
-    const current = existing.rows[0];
-    if (userId && current.user_id && current.user_id !== userId) {
-      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+
+    res.json({ message: 'Booking dibatalkan', data: updated.rows[0] });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const createVenue = async (req, res) => {
+  try {
+    const { ownerId, name, sport, city, address, price, lat, lng, courtName, equipments } = req.body;
+
+    if (!name || !sport || !city) {
+      return res.status(400).json({ message: 'Nama venue, cabang olahraga, dan kota wajib diisi' });
     }
-    if (current.status === 'checked_in') {
-      return res.status(400).json({ success: false, message: 'Tiket yang sudah check-in tidak dapat dibatalkan' });
+
+    const id = `vn-${nanoid(10)}`;
+    const inserted = await pool.query(
+      `INSERT INTO venues (
+        id, owner_id, name, sport, city, address, price, lat, lng, court_name, equipments, booked_slots
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, '[]'::jsonb)
+      RETURNING *`,
+      [
+        id,
+        ownerId || null,
+        name,
+        sport,
+        city,
+        address || '-',
+        Number(price) || 100000,
+        Number(lat) || -7.3298,
+        Number(lng) || 112.7312,
+        courtName || 'Lapangan Utama',
+        JSON.stringify(equipments || []),
+      ]
+    );
+
+    res.status(201).json({
+      message: 'Venue berhasil ditambahkan',
+      data: inserted.rows[0],
+      venue: inserted.rows[0],
+    });
+  } catch (err) {
+    console.error('CREATE VENUE ERROR:', err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const getAdminVenueBookings = async (req, res) => {
+  try {
+    const { ownerId, period = 'Weekly' } = req.query;
+    const venuesRes = ownerId
+      ? await pool.query('SELECT * FROM venues WHERE owner_id = $1 ORDER BY id DESC', [ownerId])
+      : await pool.query('SELECT * FROM venues WHERE owner_id IS NOT NULL ORDER BY id DESC');
+
+    const myVenues = venuesRes.rows;
+    const venueNames = myVenues.map((v) => v.name);
+
+    if (venueNames.length === 0) {
+      return res.json({
+        venues: [],
+        bookings: [],
+        totalRevenue: 0,
+        weeklySeries: [0, 0, 0, 0, 0, 0, 0],
+        dailyBars: [
+          { label: 'Sen', booked: 0, checkedIn: 0 },
+          { label: 'Sel', booked: 0, checkedIn: 0 },
+          { label: 'Rab', booked: 0, checkedIn: 0 },
+          { label: 'Kam', booked: 0, checkedIn: 0 },
+          { label: 'Jum', booked: 0, checkedIn: 0 },
+          { label: 'Sab', booked: 0, checkedIn: 0 },
+          { label: 'Min', booked: 0, checkedIn: 0 },
+        ],
+      });
+    }
+
+    let dateFilter = '';
+    if (period === 'Today') {
+      dateFilter = `AND DATE(created_at) = CURRENT_DATE`;
+    } else if (period === 'Weekly') {
+      dateFilter = `AND created_at >= NOW() - INTERVAL '7 days'`;
+    } else if (period === 'Monthly') {
+      dateFilter = `AND created_at >= NOW() - INTERVAL '30 days'`;
+    }
+
+    const bookingsRes = await pool.query(
+      `SELECT * FROM bookings
+       WHERE venue_name = ANY($1) ${dateFilter}
+       ORDER BY created_at DESC`,
+      [venueNames]
+    );
+
+    const bookings = bookingsRes.rows;
+    const validBookings = bookings.filter((b) => b.status !== 'cancelled');
+    const totalRevenue = validBookings.reduce((sum, b) => sum + Number(b.total_paid || 0), 0);
+
+    const revByDay = [0, 0, 0, 0, 0, 0, 0];
+    const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const barStats = dayLabels.map((label) => ({ label, booked: 0, checkedIn: 0 }));
+
+    validBookings.forEach((b) => {
+      const dt = b.created_at ? new Date(b.created_at) : new Date();
+      const dow = dt.getDay();
+      revByDay[dow] += Number(b.total_paid || 0);
+
+      const barIdx = dow === 0 ? 6 : dow - 1;
+      barStats[barIdx].booked += 1;
+      if (b.status === 'checked_in') {
+        barStats[barIdx].checkedIn += 1;
+      }
+    });
+
+    const maxRev = Math.max(...revByDay, 1);
+    const weeklySeries = revByDay.map((v) => v / maxRev);
+
+    res.json({
+      venues: myVenues,
+      bookings,
+      totalRevenue,
+      weeklySeries,
+      dailyBars: barStats,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const verifyTicketByCode = async (req, res) => {
+  try {
+    const { bookingCode } = req.body;
+    if (!bookingCode) {
+      return res.status(400).json({ message: 'Kode booking wajib diisi' });
     }
 
     const updated = await pool.query(
-      `UPDATE bookings SET status = 'cancelled' WHERE id = $1 RETURNING *`,
-      [id]
+      `UPDATE bookings SET status = 'checked_in'
+       WHERE UPPER(booking_code) = UPPER($1) AND status = 'booked'
+       RETURNING *`,
+      [bookingCode.trim()]
     );
-    res.json({ success: true, data: formatBooking(updated.rows[0]) });
+
+    if (updated.rows.length === 0) {
+      return res.status(400).json({
+        message: 'Kode tiket tidak valid, dibatalkan, atau sudah dipakai',
+      });
+    }
+
+    res.json({
+      message: 'Check-In Berhasil! Pemain terverifikasi.',
+      data: updated.rows[0],
+      booking: updated.rows[0],
+    });
   } catch (err) {
-    console.error('cancelBooking error:', err);
-    res.status(500).json({ success: false, message: 'Gagal membatalkan booking' });
+    res.status(500).json({ message: err.message });
   }
 };

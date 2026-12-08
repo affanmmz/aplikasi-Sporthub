@@ -1,3 +1,7 @@
+// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
+import 'dart:html' as html;
+import 'dart:ui_web' as ui_web;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
@@ -23,6 +27,7 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
   late DataMapList _equipments;
   late DateTime _selectedDate;
   late List<DateTime> _quickDates;
+  late String _mapViewType;
   bool _isSubmitting = false;
 
   static const _dayNames = [
@@ -49,6 +54,18 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
     'Des'
   ];
 
+  double get _lat {
+    final raw = widget.venue['lat'] ?? widget.venue['latitude'];
+    if (raw is num && raw.toDouble() != 0.0) return raw.toDouble();
+    return double.tryParse(raw?.toString() ?? '') ?? -7.3298;
+  }
+
+  double get _lng {
+    final raw = widget.venue['lng'] ?? widget.venue['longitude'];
+    if (raw is num && raw.toDouble() != 0.0) return raw.toDouble();
+    return double.tryParse(raw?.toString() ?? '') ?? 112.7312;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +75,26 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
       7,
       (i) => _selectedDate.add(Duration(days: i)),
     );
+
+    _mapViewType =
+        'gmaps-${widget.venue['id'] ?? _venueName.hashCode}-${DateTime.now().millisecondsSinceEpoch}';
+
+    if (kIsWeb) {
+      final embedUrl =
+          'https://maps.google.com/maps?q=$_lat,$_lng&z=16&output=embed';
+      ui_web.platformViewRegistry.registerViewFactory(
+        _mapViewType,
+        (int viewId) {
+          final iframe = html.IFrameElement()
+            ..src = embedUrl
+            ..style.border = 'none'
+            ..style.width = '100%'
+            ..style.height = '100%'
+            ..allowFullscreen = true;
+          return iframe;
+        },
+      );
+    }
 
     final rawEq = (widget.venue['equipments'] as List?) ?? [];
     _equipments = rawEq.map((e) {
@@ -71,6 +108,15 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
     }).toList();
 
     _fetchLiveBookedSlots();
+  }
+
+  void _openExternalGoogleMaps() {
+    final query = Uri.encodeComponent('$_venueName $_address');
+    final url =
+        'https://www.google.com/maps/search/?api=1&query=$_lat,$_lng($query)';
+    if (kIsWeb) {
+      html.window.open(url, '_blank');
+    }
   }
 
   String _formatDateLabel(DateTime date) {
@@ -87,10 +133,14 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
 
   String get _venueName => (widget.venue['name'] ?? 'Sport Venue').toString();
   String get _courtName =>
-      (widget.venue['courtName'] ?? widget.venue['court_name'] ?? 'Lapangan Utama')
+      (widget.venue['courtName'] ??
+              widget.venue['court_name'] ??
+              'Lapangan Utama')
           .toString();
   String get _address => (widget.venue['address'] ?? '').toString();
-  String get _hours => (widget.venue['hours'] ?? '08:00 - 23:00 WIB').toString();
+  String get _city => (widget.venue['city'] ?? 'Surabaya').toString();
+  String get _hours =>
+      (widget.venue['hours'] ?? '08:00 - 23:00 WIB').toString();
   String get _distanceKm => (widget.venue['distanceKm'] ?? '0').toString();
   int get _pricePerHour => (widget.venue['price'] as num?)?.toInt() ?? 0;
 
@@ -124,7 +174,7 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
       final list = response.data['data'] as List;
       final taken = <String>{...baseBooked};
       for (final b in list) {
-        final ts = (b['timeSlot'] ?? '').toString();
+        final ts = (b['timeSlot'] ?? b['time_slot'] ?? '').toString();
         for (final slot in _timeSlots) {
           if (ts.contains(slot)) {
             taken.add(slot);
@@ -182,6 +232,147 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
     return courtTotal + eqTotal;
   }
 
+  Widget _buildGoogleMapHeader() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 205,
+            width: double.infinity,
+            child: Stack(
+              children: [
+                if (kIsWeb)
+                  HtmlElementView(viewType: _mapViewType)
+                else
+                  Container(
+                    color: const Color(0xFF1E1212),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.map_rounded,
+                      color: AppColors.primaryRed,
+                      size: 48,
+                    ),
+                  ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.background.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.primaryRed.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.near_me_rounded,
+                          color: AppColors.primaryRed,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '$_distanceKm km dari lokasi Anda',
+                          style: const TextStyle(
+                            color: AppColors.textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryRed.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.location_on_rounded,
+                    color: AppColors.primaryRed,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _address.isNotEmpty && _address != '-'
+                            ? _address
+                            : _city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textWhite,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$_city · $_hours',
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryRed,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: _openExternalGoogleMaps,
+                  icon: const Icon(Icons.directions_rounded, size: 16),
+                  label: const Text(
+                    'Google Maps',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dateText = _formatDateLabel(_selectedDate);
@@ -198,10 +389,12 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _buildGoogleMapHeader(),
+            const SizedBox(height: 18),
             Text(_venueName.toUpperCase(), style: AppTypography.displayLarge),
             const SizedBox(height: 4),
             Text(
-              '${_address.isNotEmpty ? '$_address · ' : ''}$_distanceKm km · $_hours',
+              '${_address.isNotEmpty && _address != '-' ? '$_address · ' : ''}$_distanceKm km · $_hours',
               style: AppTypography.bodyMedium,
             ),
             const SizedBox(height: 24),
@@ -235,7 +428,6 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Pemilih Tanggal Dinamis
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -516,7 +708,8 @@ class _VenueDetailScreenState extends ConsumerState<VenueDetailScreen> {
                                 rentedEquipments: selectedItems,
                                 totalPaid: _totalAmount,
                                 status:
-                                    (savedBooking['status'] as String?) ?? 'booked',
+                                    (savedBooking['status'] as String?) ??
+                                        'booked',
                               ),
                             ),
                           );

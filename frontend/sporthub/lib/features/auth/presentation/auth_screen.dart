@@ -21,6 +21,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _passwordController = TextEditingController();
   String _favoriteSport = 'Futsal';
   String _skillLevel = 'Menengah';
+  String _selectedRole = 'player'; // 'player' atau 'venue_admin'
 
   final _sports = ['Futsal', 'Badminton', 'Mini Soccer', 'Basket', 'Padel'];
   final _levels = ['Pemula', 'Menengah', 'Kompetitif'];
@@ -55,6 +56,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             password: password,
             favoriteSports: [_favoriteSport],
             skillLevel: _skillLevel,
+            role: _selectedRole,
           );
     }
 
@@ -103,7 +105,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   child: Text(
                     _isLogin
                         ? 'Masuk untuk booking lapangan & gabung komunitas mabar.'
-                        : 'Buat akun atletmu dan mulai cari lawan tanding.',
+                        : 'Buat akunmu sebagai pemain atau pengelola lapangan.',
                     key: ValueKey(_isLogin),
                     style: AppTypography.bodyMedium,
                   ),
@@ -121,7 +123,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     child: Column(
                       children: [
                         if (!_isLogin) ...[
-                          _buildField(_nameController, 'Nama Lengkap', Icons.person_outline),
+                          // Pilihan Peran Akun
+                          Row(
+                            children: [
+                              _buildRoleChip('player', 'Pemain', Icons.sports_soccer),
+                              const SizedBox(width: 10),
+                              _buildRoleChip('venue_admin', 'Pengelola Venue', Icons.stadium),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          _buildField(
+                            _nameController,
+                            _selectedRole == 'venue_admin' ? 'Nama Pengelola / GOR' : 'Nama Lengkap',
+                            Icons.person_outline,
+                          ),
                           const SizedBox(height: 14),
                         ],
                         _buildField(
@@ -154,7 +169,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ),
                           ),
                         ),
-                        if (!_isLogin) ...[
+                        if (!_isLogin && _selectedRole == 'player') ...[
                           const SizedBox(height: 14),
                           DropdownButtonFormField<String>(
                             initialValue: _favoriteSport,
@@ -241,6 +256,40 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleChip(String roleValue, String label, IconData icon) {
+    final isSelected = _selectedRole == roleValue;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedRole = roleValue),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primaryRed : AppColors.background,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? AppColors.primaryRed : Colors.white12,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: isSelected ? Colors.white : AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ],
           ),
         ),
       ),

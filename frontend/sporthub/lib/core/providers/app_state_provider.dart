@@ -39,6 +39,7 @@ class UserProfileState {
   final String? id;
   final String name;
   final String email;
+  final String role;
   final StringList favoriteSports;
   final String level;
   final bool isAuthenticated;
@@ -47,6 +48,7 @@ class UserProfileState {
     this.id,
     required this.name,
     this.email = '',
+    this.role = 'player',
     required this.favoriteSports,
     required this.level,
     this.isAuthenticated = false,
@@ -56,6 +58,7 @@ class UserProfileState {
     String? id,
     String? name,
     String? email,
+    String? role,
     StringList? favoriteSports,
     String? level,
     bool? isAuthenticated,
@@ -64,6 +67,7 @@ class UserProfileState {
       id: id ?? this.id,
       name: name ?? this.name,
       email: email ?? this.email,
+      role: role ?? this.role,
       favoriteSports: favoriteSports ?? this.favoriteSports,
       level: level ?? this.level,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
@@ -75,6 +79,7 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
   UserProfileNotifier()
       : super(UserProfileState(
           name: '',
+          role: 'player',
           favoriteSports: ['Futsal', 'Badminton'],
           level: 'Menengah',
           isAuthenticated: false,
@@ -84,15 +89,16 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
 
   void _applyUserResponse(Map<String, dynamic> data) {
     final user = Map<String, dynamic>.from(data['user'] as Map);
-    final sportsRaw = user['favorite_sports'] as List?;
+    final sportsRaw = (user['favoriteSports'] ?? user['favorite_sports']) as List?;
     state = UserProfileState(
       id: user['id']?.toString(),
       name: (user['fullname'] as String?) ?? state.name,
       email: (user['email'] as String?) ?? state.email,
+      role: (user['role'] as String?) ?? 'player',
       favoriteSports: sportsRaw != null
           ? sportsRaw.map((e) => e.toString()).toList()
           : state.favoriteSports,
-      level: (user['skill_level'] as String?) ?? state.level,
+      level: ((user['skillLevel'] ?? user['skill_level']) as String?) ?? state.level,
       isAuthenticated: true,
     );
   }
@@ -156,6 +162,7 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
     required String password,
     required StringList favoriteSports,
     required String skillLevel,
+    String role = 'player',
   }) async {
     try {
       final response = await ApiClient.dio.post('/auth/register', data: {
@@ -164,6 +171,7 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
         'password': password,
         'favoriteSports': favoriteSports,
         'skillLevel': skillLevel,
+        'role': role,
       });
 
       final token = response.data['token'] as String?;
@@ -188,6 +196,7 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
       id: null,
       name: '',
       email: '',
+      role: 'player',
       favoriteSports: ['Futsal'],
       level: 'Menengah',
       isAuthenticated: false,
@@ -224,7 +233,7 @@ class VenueNotifier extends StateNotifier<DataMapList> {
   Future<void> fetchVenues() async {
     try {
       final response = await ApiClient.dio.get('/venues');
-      final list = response.data['data'] as List;
+      final list = (response.data['data'] ?? response.data['venues']) as List;
       state = list.map((e) {
         final raw = Map<String, dynamic>.from(e as Map);
         return {
@@ -382,7 +391,7 @@ class BookingNotifier extends StateNotifier<DataMapList> {
         '/bookings',
         queryParameters: {'userId': userId},
       );
-      final list = response.data['data'] as List;
+      final list = (response.data['data'] ?? response.data['bookings']) as List;
       state = list
           .map((e) => _normalizeBooking(Map<String, dynamic>.from(e as Map)))
           .toList();
@@ -396,8 +405,8 @@ class BookingNotifier extends StateNotifier<DataMapList> {
     };
     try {
       final response = await ApiClient.dio.post('/bookings', data: payload);
-      final saved =
-          _normalizeBooking(Map<String, dynamic>.from(response.data['data'] as Map));
+      final saved = _normalizeBooking(
+          Map<String, dynamic>.from((response.data['data'] ?? response.data['booking']) as Map));
       state = [saved, ...state];
       return saved;
     } on DioException catch (e) {
@@ -418,8 +427,8 @@ class BookingNotifier extends StateNotifier<DataMapList> {
         '/bookings/$bookingId/checkin',
         data: {'userId': userId},
       );
-      final updated =
-          _normalizeBooking(Map<String, dynamic>.from(response.data['data'] as Map));
+      final updated = _normalizeBooking(
+          Map<String, dynamic>.from((response.data['data'] ?? response.data['booking']) as Map));
       state = [
         for (final b in state)
           if (b['id'] == bookingId) updated else b,
@@ -436,8 +445,8 @@ class BookingNotifier extends StateNotifier<DataMapList> {
         '/bookings/$bookingId/cancel',
         data: {'userId': userId},
       );
-      final updated =
-          _normalizeBooking(Map<String, dynamic>.from(response.data['data'] as Map));
+      final updated = _normalizeBooking(
+          Map<String, dynamic>.from((response.data['data'] ?? response.data['booking']) as Map));
       state = [
         for (final b in state)
           if (b['id'] == bookingId) updated else b,

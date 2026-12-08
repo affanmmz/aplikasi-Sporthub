@@ -1,59 +1,46 @@
 import express from 'express';
-import {
-  getMe,
-  loginOrRegister,
-  registerUser,
-  updatePreferences,
-} from '../controllers/authController.js';
-import {
-  getVenues,
-  getBookings,
-  createBooking,
-  checkInBooking,
-  cancelBooking,
-} from '../controllers/venueController.js';
-import {
-  getCommunities,
-  createCommunity,
-  joinCommunity,
-  getCommunityMessages,
-  sendCommunityMessage,
-  getChallenges,
-  createChallenge,
-  acceptChallenge,
-  deleteChallenge,
-  getChallengeMessages,
-  sendChallengeMessage,
-} from '../controllers/socialController.js';
+import * as authController from '../controllers/authController.js';
+import * as venueController from '../controllers/venueController.js';
+import * as socialController from '../controllers/socialController.js';
 
 const router = express.Router();
 
+// Health check
 router.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ status: 'OK', message: 'SportHub API is running' });
 });
 
-router.get('/auth/me', getMe);
-router.post('/auth/register', registerUser);
-router.post('/auth/login', loginOrRegister);
-router.put('/auth/preferences', updatePreferences);
+// Auth routes
+router.post('/auth/register', authController.register);
+router.post('/auth/login', authController.login);
+router.get('/auth/me', authController.getMe);
+router.put('/auth/preferences', authController.updatePreferences);
 
-router.get('/venues', getVenues);
-router.get('/bookings', getBookings);
-router.post('/bookings', createBooking);
-router.patch('/bookings/:id/checkin', checkInBooking);
-router.patch('/bookings/:id/cancel', cancelBooking);
+// Venue & Booking routes
+router.get('/venues', venueController.getVenues);
+router.get('/bookings', venueController.getBookings);
+router.post('/bookings', venueController.createBooking);
+router.patch('/bookings/:id/checkin', venueController.checkInBooking);
+router.patch('/bookings/:id/cancel', venueController.cancelBooking);
 
-router.get('/communities', getCommunities);
-router.post('/communities', createCommunity);
-router.post('/communities/:id/join', joinCommunity);
-router.get('/communities/:id/messages', getCommunityMessages);
-router.post('/communities/:id/messages', sendCommunityMessage);
+// Admin Venue routes
+router.post('/admin/venues', venueController.createVenue);
+router.get('/admin/bookings', venueController.getAdminVenueBookings);
+router.post('/admin/checkin-code', venueController.verifyTicketByCode);
 
-router.get('/challenges', getChallenges);
-router.post('/challenges', createChallenge);
-router.patch('/challenges/:id/accept', acceptChallenge);
-router.delete('/challenges/:id', deleteChallenge);
-router.get('/challenges/:id/messages', getChallengeMessages);
-router.post('/challenges/:id/messages', sendChallengeMessage);
+// Community routes
+router.get('/communities', socialController.getCommunities);
+router.post('/communities', socialController.createCommunity);
+router.post('/communities/:id/join', socialController.joinCommunity);
+router.get('/communities/:id/messages', socialController.getCommunityMessages);
+router.post('/communities/:id/messages', socialController.sendCommunityMessage);
+
+// Challenge & Sparring routes
+router.get('/challenges', socialController.getChallenges);
+router.post('/challenges', socialController.createChallenge);
+router.patch('/challenges/:id/accept', socialController.acceptChallenge);
+router.delete('/challenges/:id', socialController.deleteChallenge);
+router.get('/challenges/:id/messages', socialController.getChallengeMessages);
+router.post('/challenges/:id/messages', socialController.sendChallengeMessage);
 
 export default router;
