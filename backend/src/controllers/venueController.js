@@ -157,7 +157,7 @@ export const createVenue = async (req, res) => {
       `INSERT INTO venues (
         id, owner_id, name, sport, city, address, price, lat, lng, court_name, equipments, booked_slots
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, '[]'::jsonb)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, '{}'::text[])
       RETURNING *`,
       [
         id,
@@ -193,9 +193,10 @@ export const getAdminVenueBookings = async (req, res) => {
       : await pool.query('SELECT * FROM venues WHERE owner_id IS NOT NULL ORDER BY id DESC');
 
     const myVenues = venuesRes.rows;
-    const venueNames = myVenues.map((v) => v.name);
+    const venueNamesUpper = myVenues.map((v) => v.name.toUpperCase());
+    const venueIds = myVenues.map((v) => v.id);
 
-    if (venueNames.length === 0) {
+    if (venueNamesUpper.length === 0) {
       return res.json({
         venues: [],
         bookings: [],
@@ -215,18 +216,18 @@ export const getAdminVenueBookings = async (req, res) => {
 
     let dateFilter = '';
     if (period === 'Today') {
-      dateFilter = `AND DATE(created_at) = CURRENT_DATE`;
+      dateFilter = `AND DATE(COALESCE(created_at, NOW())) = CURRENT_DATE`;
     } else if (period === 'Weekly') {
-      dateFilter = `AND created_at >= NOW() - INTERVAL '7 days'`;
+      dateFilter = `AND COALESCE(created_at, NOW()) >= NOW() - INTERVAL '7 days'`;
     } else if (period === 'Monthly') {
-      dateFilter = `AND created_at >= NOW() - INTERVAL '30 days'`;
+      dateFilter = `AND COALESCE(created_at, NOW()) >= NOW() - INTERVAL '30 days'`;
     }
 
     const bookingsRes = await pool.query(
       `SELECT * FROM bookings
-       WHERE venue_name = ANY($1) ${dateFilter}
-       ORDER BY created_at DESC`,
-      [venueNames]
+       WHERE (UPPER(venue_name) = ANY($1) OR venue_id = ANY($2)) ${dateFilter}
+       ORDER BY created_at DESC NULLS LAST`,
+      [venueNamesUpper, venueIds]
     );
 
     const bookings = bookingsRes.rows;
