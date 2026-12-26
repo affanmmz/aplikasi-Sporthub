@@ -6,7 +6,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'sporthub_secret_key';
 
 export const register = async (req, res) => {
   try {
-    const { fullname, email, phone, password, favoriteSports, skillLevel, role } = req.body;
+    const { fullname, email, phone, password, favoriteSports, skillLevel } = req.body;
 
     if (!fullname || !email || !password) {
       return res.status(400).json({ message: 'Nama lengkap, email, dan password wajib diisi' });
@@ -23,7 +23,7 @@ export const register = async (req, res) => {
       ? favoriteSports
       : ['Futsal', 'Badminton'];
     const level = skillLevel || 'Menengah';
-    const userRole = role === 'venue_admin' ? 'venue_admin' : 'player';
+    const userRole = 'player';
 
     await pool.query(
       `INSERT INTO users (id, fullname, email, phone, password_hash, favorite_sports, skill_level, role)
@@ -94,15 +94,7 @@ export const login = async (req, res) => {
 
 export const getMe = async (req, res) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ message: 'Token tidak ditemukan' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
-
-    const result = await pool.query('SELECT * FROM users WHERE id = $1', [decoded.id]);
+    const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Pengguna tidak ditemukan' });
     }
