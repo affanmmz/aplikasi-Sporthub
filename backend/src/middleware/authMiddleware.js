@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'sporthub_secret_key';
+import { getJwtSecret } from '../config/jwt.js';
 
 export const authenticateToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -10,7 +9,7 @@ export const authenticateToken = (req, res, next) => {
 
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
     next();
   } catch (err) {
