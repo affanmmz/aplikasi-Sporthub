@@ -121,9 +121,13 @@
     │   ├── package.json
     │   ├── .env                          # Konfigurasi environment (tidak di-commit)
     │   └── src/
-    │       ├── index.js                  # Entry point server Express
+    │       ├── server.js                 # Entry point server Express & global error handler
     │       ├── config/
-    │       │   └── db.js                 # Connection pool PostgreSQL
+    │       │   ├── db.js                 # Connection pool PostgreSQL
+    │       │   └── jwt.js                # Validasi & pembacaan JWT_SECRET dari env
+    │       ├── middleware/
+    │       │   ├── authMiddleware.js     # Verifikasi JWT & Role-Based Access Control
+    │       │   └── rateLimitMiddleware.js# Rate limiter endpoint autentikasi
     │       ├── controllers/
     │       │   ├── authController.js     # Register, Login, Get Me, Update Preferensi
     │       │   ├── venueController.js    # Venues, Bookings, Check-In, Cancel, & Admin Analytics
@@ -142,7 +146,7 @@
                 │   ├── providers/        # Seluruh Riverpod Notifier & Provider
                 │   ├── router/           # Navigasi utama aplikasi
                 │   ├── services/         # LocationService (GPS & Haversine)
-                │   └── utils/            # Formatter mata uang Rupiah
+                │   └── utils/            # Animasi transisi/UI & formatter mata uang Rupiah
                 └── features/
                     ├── admin/            # VenueAdminDashboard (KPI, Charts, Check-In, Auto-Location Venue)
                     ├── auth/             # Halaman Login, Register & Onboarding
