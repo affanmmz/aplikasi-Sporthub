@@ -12,12 +12,13 @@ export const getVenues = async (req, res) => {
 
 export const getBookings = async (req, res) => {
   try {
-    const { userId, venueName, dateText } = req.query;
+    const { venueName, dateText } = req.query;
     const conditions = [];
     const params = [];
 
-    if (userId) {
-      params.push(userId);
+    const effectiveUserId = req.user.role === 'venue_admin' ? req.query.userId : req.user.id;
+    if (effectiveUserId) {
+      params.push(effectiveUserId);
       conditions.push(`user_id = $${params.length}`);
     }
     if (venueName) {
@@ -44,7 +45,6 @@ export const getBookings = async (req, res) => {
 export const createBooking = async (req, res) => {
   try {
     const {
-      userId,
       venueId,
       venueName,
       courtName,
@@ -53,6 +53,7 @@ export const createBooking = async (req, res) => {
       equipments,
       totalPaid,
     } = req.body;
+    const userId = req.user.id;
 
     if (!venueName || !dateText || !timeSlot) {
       return res.status(400).json({ message: 'Data pemesanan tidak lengkap' });

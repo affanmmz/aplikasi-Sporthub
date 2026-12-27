@@ -31,7 +31,8 @@ export const createCommunity = async (req, res) => {
 export const joinCommunity = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, userName } = req.body;
+    const { userName } = req.body;
+    const userId = req.user.id;
 
     if (userId) {
       const check = await pool.query(
@@ -78,7 +79,8 @@ export const getCommunityMessages = async (req, res) => {
 export const sendCommunityMessage = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, senderName, message } = req.body;
+    const { senderName, message } = req.body;
+    const userId = req.user.id;
 
     const inserted = await pool.query(
       `INSERT INTO community_messages (id, community_id, user_id, sender_name, message)
@@ -336,7 +338,8 @@ export const getChallengeMessages = async (req, res) => {
 export const sendChallengeMessage = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, senderName, message } = req.body;
+    const { senderName, message } = req.body;
+    const userId = req.user.id;
 
     if (!message || !message.trim()) {
       return res.status(400).json({ message: 'Pesan tidak boleh kosong' });
