@@ -16,12 +16,21 @@ const PORT = process.env.PORT || 5000;
 
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
-  : ['http://localhost:3000', 'http://localhost:5000', 'http://localhost:8080', 'http://10.0.2.2:5000'];
+  : [];
+
+const isDevLocalOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$/.test(origin);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.length > 0) {
+        return allowedOrigins.includes(origin)
+          ? callback(null, true)
+          : callback(new Error('Origin tidak diizinkan oleh CORS'));
+      }
+      if (isDevLocalOrigin(origin)) {
         return callback(null, true);
       }
       return callback(new Error('Origin tidak diizinkan oleh CORS'));

@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 import { getJwtSecret } from '../config/jwt.js';
 
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
 export const register = async (req, res) => {
   try {
     const { fullname, email, phone, password, favoriteSports, skillLevel } = req.body;
@@ -39,7 +41,7 @@ export const register = async (req, res) => {
       [id, fullname, email.toLowerCase(), phone || null, passwordHash, sports, level, userRole]
     );
 
-    const token = jwt.sign({ id, email: email.toLowerCase(), role: userRole }, getJwtSecret(), { expiresIn: '7d' });
+    const token = jwt.sign({ id, email: email.toLowerCase(), role: userRole }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 
     res.status(201).json({
       message: 'Registrasi berhasil',
@@ -79,7 +81,7 @@ export const login = async (req, res) => {
     }
 
     const userRole = user.role || 'player';
-    const token = jwt.sign({ id: user.id, email: user.email, role: userRole }, getJwtSecret(), { expiresIn: '7d' });
+    const token = jwt.sign({ id: user.id, email: user.email, role: userRole }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 
     res.json({
       message: 'Login berhasil',

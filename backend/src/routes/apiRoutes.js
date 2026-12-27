@@ -5,7 +5,10 @@ import * as socialController from '../controllers/socialController.js';
 import { authenticateToken, requireRole } from '../middleware/authMiddleware.js';
 import { createRateLimiter } from '../middleware/rateLimitMiddleware.js';
 
-const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
+const authLimiter = createRateLimiter({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: Number(process.env.RATE_LIMIT_MAX) || 10,
+});
 
 const router = express.Router();
 
