@@ -11,6 +11,15 @@ export const register = async (req, res) => {
       return res.status(400).json({ message: 'Nama lengkap, email, dan password wajib diisi' });
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: 'Format email tidak valid' });
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ message: 'Password minimal 8 karakter' });
+    }
+
     const existingUser = await pool.query('SELECT id FROM users WHERE email = $1', [email.toLowerCase()]);
     if (existingUser.rows.length > 0) {
       return res.status(409).json({ message: 'Email sudah terdaftar, silakan login' });
