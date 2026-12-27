@@ -3,9 +3,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
-  static String get baseUrl => kIsWeb
-      ? 'http://localhost:5000/api/v1'
-      : 'http://10.0.2.2:5000/api/v1';
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl => _envBaseUrl.isNotEmpty
+      ? _envBaseUrl
+      : (kIsWeb
+          ? 'http://localhost:5000/api/v1'
+          : 'http://10.0.2.2:5000/api/v1');
 
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
