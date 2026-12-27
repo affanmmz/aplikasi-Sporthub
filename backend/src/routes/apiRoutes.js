@@ -3,6 +3,9 @@ import * as authController from '../controllers/authController.js';
 import * as venueController from '../controllers/venueController.js';
 import * as socialController from '../controllers/socialController.js';
 import { authenticateToken, requireRole } from '../middleware/authMiddleware.js';
+import { createRateLimiter } from '../middleware/rateLimitMiddleware.js';
+
+const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
 
 const router = express.Router();
 
@@ -12,8 +15,8 @@ router.get('/health', (req, res) => {
 });
 
 // Auth routes
-router.post('/auth/register', authController.register);
-router.post('/auth/login', authController.login);
+router.post('/auth/register', authLimiter, authController.register);
+router.post('/auth/login', authLimiter, authController.login);
 router.get('/auth/me', authenticateToken, authController.getMe);
 router.put('/auth/preferences', authenticateToken, authController.updatePreferences);
 
