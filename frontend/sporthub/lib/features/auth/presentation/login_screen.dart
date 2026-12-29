@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/providers/app_state_provider.dart';
+import '../../../core/utils/app_transitions.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -112,6 +114,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       : () => _handleLogin(email: 'raka.sporthub@gmail.com'),
                   icon: const Icon(Icons.g_mobiledata, size: 28, color: AppColors.accentOrange),
                   label: Text('Lanjutkan dengan Google', style: AppTypography.labelButton),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () => Navigator.of(context).push(
+                            AppTransitions.slideFadeRoute(const ForgotPasswordScreen()),
+                          ),
+                  child: const Text(
+                    'Lupa Password?',
+                    style: TextStyle(
+                      color: AppColors.accentOrange,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],

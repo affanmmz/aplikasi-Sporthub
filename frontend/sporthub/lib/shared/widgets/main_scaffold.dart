@@ -92,7 +92,7 @@ class _MainScaffoldState extends State<MainScaffold> {
             selectedIndex: _currentIndex,
             onDestinationSelected: (index) => setState(() => _currentIndex = index),
             backgroundColor: AppColors.cardSurface,
-            indicatorColor: AppColors.primaryRed.withOpacity(0.18),
+            indicatorColor: AppColors.primaryRed.withValues(alpha: 0.18),
             selectedIconTheme: const IconThemeData(color: AppColors.primaryRed),
             unselectedIconTheme: const IconThemeData(color: AppColors.textSecondary),
             selectedLabelTextStyle: const TextStyle(
