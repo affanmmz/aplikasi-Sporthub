@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 import { getJwtSecret } from '../config/jwt.js';
 import { revokeToken } from '../config/tokenBlacklist.js';
+import { saveResetCode, verifyResetCode, clearResetCode } from '../config/passwordResetStore.js';
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 const DEFAULT_FAVORITE_SPORTS = process.env.DEFAULT_FAVORITE_SPORTS
@@ -114,6 +115,73 @@ export const logout = (req, res) => {
     revokeToken(token, req.user?.exp);
   }
   res.json({ message: 'Logout berhasil' });
+};
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ message: 'Email wajib diisi' });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: 'Format email tidak valid' });
+    }
+
+    const normalizedEmail = email.toLowerCase();
+    const result = await pool.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
+
+    if (result.rows.length > 0) {
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      saveResetCode(normalizedEmail, code);
+
+      const responsePayload = {
+        message: 'Jika email terdaftar, kode reset password telah dibuat',
+      };
+      if (process.env.NODE_ENV !== 'production') {
+        responsePayload.devResetCode = code;
+      }
+      return res.json(responsePayload);
+    }
+
+    return res.json({
+      message: 'Jika email terdaftar, kode reset password telah dibuat',
+    });
+  } catch (err) {
+    console.error('FORGOT PASSWORD ERROR:', err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, code, newPassword } = req.body;
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({ message: 'Email, kode reset, dan password baru wajib diisi' });
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return res.status(400).json({ message: 'Password baru minimal 8 karakter' });
+    }
+
+    const normalizedEmail = email.toLowerCase();
+    if (!verifyResetCode(normalizedEmail, String(code))) {
+      return res.status(400).json({ message: 'Kode reset tidak valid atau sudah kedaluwarsa' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE email = $2', [
+      passwordHash,
+      normalizedEmail,
+    ]);
+    clearResetCode(normalizedEmail);
+
+    res.json({ message: 'Password berhasil direset, silakan login kembali' });
+  } catch (err) {
+    console.error('RESET PASSWORD ERROR:', err);
+    res.status(500).json({ message: err.message });
+  }
 };
 
 export const getMe = async (req, res) => {
