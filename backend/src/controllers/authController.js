@@ -4,6 +4,10 @@ import pool from '../config/db.js';
 import { getJwtSecret } from '../config/jwt.js';
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+const DEFAULT_FAVORITE_SPORTS = process.env.DEFAULT_FAVORITE_SPORTS
+  ? process.env.DEFAULT_FAVORITE_SPORTS.split(',').map((s) => s.trim())
+  : ['Futsal', 'Badminton'];
+const DEFAULT_SKILL_LEVEL = process.env.DEFAULT_SKILL_LEVEL || 'Menengah';
 
 export const register = async (req, res) => {
   try {
@@ -31,8 +35,8 @@ export const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const sports = Array.isArray(favoriteSports) && favoriteSports.length > 0
       ? favoriteSports
-      : ['Futsal', 'Badminton'];
-    const level = skillLevel || 'Menengah';
+      : DEFAULT_FAVORITE_SPORTS;
+    const level = skillLevel || DEFAULT_SKILL_LEVEL;
     const userRole = 'player';
 
     await pool.query(
@@ -91,8 +95,8 @@ export const login = async (req, res) => {
         fullname: user.fullname,
         email: user.email,
         phone: user.phone || '',
-        favoriteSports: user.favorite_sports || ['Futsal', 'Badminton'],
-        skillLevel: user.skill_level || 'Menengah',
+        favoriteSports: user.favorite_sports || DEFAULT_FAVORITE_SPORTS,
+        skillLevel: user.skill_level || DEFAULT_SKILL_LEVEL,
         role: userRole,
       },
     });
@@ -116,8 +120,8 @@ export const getMe = async (req, res) => {
         fullname: user.fullname,
         email: user.email,
         phone: user.phone || '',
-        favoriteSports: user.favorite_sports || ['Futsal', 'Badminton'],
-        skillLevel: user.skill_level || 'Menengah',
+        favoriteSports: user.favorite_sports || DEFAULT_FAVORITE_SPORTS,
+        skillLevel: user.skill_level || DEFAULT_SKILL_LEVEL,
         role: user.role || 'player',
       },
     });

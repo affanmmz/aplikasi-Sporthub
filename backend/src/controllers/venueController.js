@@ -1,6 +1,8 @@
 import { nanoid } from 'nanoid';
 import pool from '../config/db.js';
 
+const DEFAULT_COURT_NAME = process.env.DEFAULT_COURT_NAME || 'Lapangan Utama';
+
 export const getVenues = async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM venues ORDER BY id DESC');
@@ -86,7 +88,7 @@ export const createBooking = async (req, res) => {
         userId || null,
         venueId || null,
         venueName,
-        courtName || 'Lapangan Utama',
+        courtName || DEFAULT_COURT_NAME,
         dateText,
         timeSlot,
         JSON.stringify(equipments || []),
@@ -170,7 +172,7 @@ export const createVenue = async (req, res) => {
         Number(price) || 100000,
         Number(lat) || -7.3298,
         Number(lng) || 112.7312,
-        courtName || 'Lapangan Utama',
+        courtName || DEFAULT_COURT_NAME,
         JSON.stringify(equipments || []),
       ]
     );
