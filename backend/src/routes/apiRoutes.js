@@ -20,6 +20,7 @@ router.get('/health', (req, res) => {
 // Auth routes
 router.post('/auth/register', authLimiter, authController.register);
 router.post('/auth/login', authLimiter, authController.login);
+router.post('/auth/logout', authenticateToken, authController.logout);
 router.get('/auth/me', authenticateToken, authController.getMe);
 router.put('/auth/preferences', authenticateToken, authController.updatePreferences);
 

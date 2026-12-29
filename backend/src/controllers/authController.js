@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 import { getJwtSecret } from '../config/jwt.js';
+import { revokeToken } from '../config/tokenBlacklist.js';
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 const DEFAULT_FAVORITE_SPORTS = process.env.DEFAULT_FAVORITE_SPORTS
@@ -104,6 +105,15 @@ export const login = async (req, res) => {
     console.error('LOGIN ERROR:', err);
     res.status(500).json({ message: err.message });
   }
+};
+
+export const logout = (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.split(' ')[1];
+    revokeToken(token, req.user?.exp);
+  }
+  res.json({ message: 'Logout berhasil' });
 };
 
 export const getMe = async (req, res) => {

@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../config/jwt.js';
+import { isTokenRevoked } from '../config/tokenBlacklist.js';
 
 export const authenticateToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -8,6 +9,10 @@ export const authenticateToken = (req, res, next) => {
   }
 
   const token = authHeader.split(' ')[1];
+  if (isTokenRevoked(token)) {
+    return res.status(401).json({ message: 'Token sudah tidak berlaku, silakan login kembali' });
+  }
+
   try {
     const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
