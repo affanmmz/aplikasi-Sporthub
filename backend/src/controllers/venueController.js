@@ -45,6 +45,7 @@ export const getBookings = async (req, res) => {
 };
 
 export const createBooking = async (req, res) => {
+  const client = await pool.connect();
   try {
     const {
       venueId,
@@ -61,13 +62,17 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({ message: 'Data pemesanan tidak lengkap' });
     }
 
-    const conflict = await pool.query(
+    await client.query('BEGIN');
+
+    const conflict = await client.query(
       `SELECT id FROM bookings
-       WHERE UPPER(venue_name) = UPPER($1) AND date_text = $2 AND time_slot = $3 AND status != 'cancelled'`,
+       WHERE UPPER(venue_name) = UPPER($1) AND date_text = $2 AND time_slot = $3 AND status != 'cancelled'
+       FOR UPDATE`,
       [venueName, dateText, timeSlot]
     );
 
     if (conflict.rows.length > 0) {
+      await client.query('ROLLBACK');
       return res.status(409).json({
         message: 'Slot jam pada tanggal tersebut sudah dipesan pemain lain',
       });
@@ -76,7 +81,7 @@ export const createBooking = async (req, res) => {
     const id = `bk-${nanoid(10)}`;
     const bookingCode = `SH-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    const inserted = await pool.query(
+    const inserted = await client.query(
       `INSERT INTO bookings (
         id, user_id, venue_id, venue_name, court_name, date_text, time_slot,
         equipments, total_paid, status, booking_code
@@ -97,13 +102,18 @@ export const createBooking = async (req, res) => {
       ]
     );
 
+    await client.query('COMMIT');
+
     res.status(201).json({
       message: 'Booking berhasil',
       data: inserted.rows[0],
       booking: inserted.rows[0],
     });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     res.status(500).json({ message: err.message });
+  } finally {
+    client.release();
   }
 };
 
