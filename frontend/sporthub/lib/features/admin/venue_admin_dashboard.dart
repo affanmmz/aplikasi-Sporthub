@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_state_provider.dart';
+import '../../core/utils/app_transitions.dart';
 
 typedef GeoResult = Map<String, dynamic>;
 
@@ -584,38 +585,99 @@ class _VenueAdminDashboardState extends ConsumerState<VenueAdminDashboard> {
         child: RefreshIndicator(
           color: AppColors.primaryRed,
           onRefresh: _loadAdminData,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 95),
-            children: [
-              _buildTopHeader(user.name),
-              const SizedBox(height: 20),
-              if (_selectedTab == 0) ...[
-                _buildKpiGrid(
-                  totalVenues: _myVenues.length,
-                  totalBookings: _bookings.length,
-                  checkedInCount: checkedInCount,
-                  totalRevenue: _totalRevenue,
-                ),
-                const SizedBox(height: 18),
-                _buildQuickCheckInCard(),
-                const SizedBox(height: 18),
-                _buildRevenueTrendCard(avgBookingValue),
-                const SizedBox(height: 18),
-                _buildOrderListCard(),
-              ] else if (_selectedTab == 1) ...[
-                _buildBookingsBarChartCard(),
-                const SizedBox(height: 18),
-                _buildRevenueTrendCard(avgBookingValue),
-                const SizedBox(height: 18),
-                _buildTrendingVenuesCard(),
-              ] else if (_selectedTab == 2) ...[
-                _buildMyVenuesSection(),
-              ] else ...[
-                _buildQuickCheckInCard(),
-                const SizedBox(height: 18),
-                _buildOrderListCard(),
-              ],
-            ],
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 95),
+                children: [
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 40),
+                    child: _buildTopHeader(user.name),
+                  ),
+                  const SizedBox(height: 20),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.03),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey<int>(_selectedTab),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_selectedTab == 0) ...[
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 80),
+                              child: _buildKpiGrid(
+                                totalVenues: _myVenues.length,
+                                totalBookings: _bookings.length,
+                                checkedInCount: checkedInCount,
+                                totalRevenue: _totalRevenue,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 140),
+                              child: _buildQuickCheckInCard(),
+                            ),
+                            const SizedBox(height: 18),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 200),
+                              child: _buildRevenueTrendCard(avgBookingValue),
+                            ),
+                            const SizedBox(height: 18),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 260),
+                              child: _buildOrderListCard(),
+                            ),
+                          ] else if (_selectedTab == 1) ...[
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 80),
+                              child: _buildBookingsBarChartCard(),
+                            ),
+                            const SizedBox(height: 18),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 140),
+                              child: _buildRevenueTrendCard(avgBookingValue),
+                            ),
+                            const SizedBox(height: 18),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 200),
+                              child: _buildTrendingVenuesCard(),
+                            ),
+                          ] else if (_selectedTab == 2) ...[
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 80),
+                              child: _buildMyVenuesSection(),
+                            ),
+                          ] else ...[
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 80),
+                              child: _buildQuickCheckInCard(),
+                            ),
+                            const SizedBox(height: 18),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 140),
+                              child: _buildOrderListCard(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

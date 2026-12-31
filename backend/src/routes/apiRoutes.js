@@ -4,6 +4,7 @@ import * as venueController from '../controllers/venueController.js';
 import * as socialController from '../controllers/socialController.js';
 import { authenticateToken, requireRole } from '../middleware/authMiddleware.js';
 import { createRateLimiter } from '../middleware/rateLimitMiddleware.js';
+import { validateBody } from '../middleware/validateMiddleware.js';
 
 const authLimiter = createRateLimiter({
   windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
@@ -29,14 +30,42 @@ router.put('/auth/preferences', authenticateToken, authController.updatePreferen
 // Venue & Booking routes
 router.get('/venues', venueController.getVenues);
 router.get('/bookings', authenticateToken, venueController.getBookings);
-router.post('/bookings', authenticateToken, venueController.createBooking);
+router.post(
+  '/bookings',
+  authenticateToken,
+  validateBody({
+    venueName: { required: true, type: 'string' },
+    dateText: { required: true, type: 'string' },
+    timeSlot: { required: true, type: 'string' },
+    totalPaid: { type: 'number', min: 0 },
+  }),
+  venueController.createBooking
+);
 router.patch('/bookings/:id/checkin', authenticateToken, venueController.checkInBooking);
 router.patch('/bookings/:id/cancel', authenticateToken, venueController.cancelBooking);
 
 // Admin Venue routes
-router.post('/admin/venues', authenticateToken, requireRole('venue_admin'), venueController.createVenue);
+router.post(
+  '/admin/venues',
+  authenticateToken,
+  requireRole('venue_admin'),
+  validateBody({
+    name: { required: true, type: 'string' },
+    sport: { required: true, type: 'string' },
+    price: { type: 'number', min: 0 },
+  }),
+  venueController.createVenue
+);
 router.get('/admin/bookings', authenticateToken, requireRole('venue_admin'), venueController.getAdminVenueBookings);
-router.post('/admin/checkin-code', authenticateToken, requireRole('venue_admin'), venueController.verifyTicketByCode);
+router.post(
+  '/admin/checkin-code',
+  authenticateToken,
+  requireRole('venue_admin'),
+  validateBody({
+    bookingCode: { required: true, type: 'string' },
+  }),
+  venueController.verifyTicketByCode
+);
 
 // Community routes
 router.get('/communities', socialController.getCommunities);

@@ -144,3 +144,70 @@ class _ScaleTapState extends State<ScaleTap> {
     );
   }
 }
+
+/// Interactive card with smooth hover elevation, border highlight, and tap feedback.
+class HoverCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? backgroundColor;
+  final Color? hoverBorderColor;
+  final BorderRadius? borderRadius;
+  final EdgeInsetsGeometry? padding;
+
+  const HoverCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.backgroundColor,
+    this.hoverBorderColor,
+    this.borderRadius,
+    this.padding,
+  });
+
+  @override
+  State<HoverCard> createState() => _HoverCardState();
+}
+
+class _HoverCardState extends State<HoverCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = widget.borderRadius ?? BorderRadius.circular(18);
+    return MouseRegion(
+      cursor: widget.onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: widget.padding,
+          transform: Matrix4.translationValues(0, _hovered ? -3 : 0, 0),
+          decoration: BoxDecoration(
+            color: widget.backgroundColor ?? const Color(0xFF231310),
+            borderRadius: radius,
+            border: Border.all(
+              color: _hovered
+                  ? (widget.hoverBorderColor ?? const Color(0xFFFF6B35))
+                  : const Color(0xFF521A10),
+              width: _hovered ? 1.4 : 1.0,
+            ),
+            boxShadow: _hovered
+                ? [
+                    BoxShadow(
+                      color: (widget.hoverBorderColor ?? const Color(0xFFFF6B35))
+                          .withValues(alpha: 0.18),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : const [],
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
